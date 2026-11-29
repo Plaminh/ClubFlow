@@ -84,7 +84,8 @@ describe('AppRoutes', () => {
     renderApp(ROUTES.PROFILE);
 
     await screen.findByRole('heading', { level: 1, name: 'Đăng nhập' });
-    expect(JSON.parse(window.sessionStorage.getItem('clubflow.demoSession')).token).toBeNull();
+    expect(await screen.findByText('Vui lòng đăng nhập lại để tiếp tục.')).toBeInTheDocument();
+    expect(window.sessionStorage.getItem('clubflow.demoSession')).toBeNull();
   });
 
   it('keeps a saved session through a server error on reload and shows Retry instead of signing out', async () => {

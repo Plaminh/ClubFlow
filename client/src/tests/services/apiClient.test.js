@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiClient, apiDownload, setAuthTokenProvider } from '../../services/apiClient.js';
+import {
+  apiClient,
+  apiDownload,
+  setAuthTokenProvider,
+  setUnauthorizedHandler,
+} from '../../services/apiClient.js';
 import { readBlobText } from '../helpers/blob.js';
 
 function jsonResponse(status, body) {
@@ -19,6 +24,7 @@ describe('apiClient', () => {
 
   afterEach(() => {
     setAuthTokenProvider(null);
+    setUnauthorizedHandler(null);
     vi.unstubAllGlobals();
   });
 
@@ -85,6 +91,45 @@ describe('apiClient', () => {
       code: 'CV_FORBIDDEN',
       message: 'You cannot access this CV.',
     });
+  });
+
+  it('calls the global unauthorized handler for a 401 response to an authenticated request', async () => {
+    const handler = vi.fn();
+    fetchMock.mockResolvedValue(
+      jsonResponse(401, { error: 'Please sign in again.', code: 'INVALID_TOKEN' }),
+    );
+    setAuthTokenProvider(() => 'expired-token');
+    setUnauthorizedHandler(handler);
+
+    await expect(apiClient('/auth/me')).rejects.toMatchObject({
+      kind: 'forbidden',
+      code: 'INVALID_TOKEN',
+      details: { status: 401 },
+    });
+
+    expect(handler).toHaveBeenCalledExactlyOnceWith('expired-token');
+  });
+
+  it.each([403, 409])('does not call the unauthorized handler for HTTP %i', async (status) => {
+    const handler = vi.fn();
+    fetchMock.mockResolvedValue(
+      jsonResponse(status, {
+        error: status === 409 ? 'Duplicate application.' : 'Forbidden.',
+        code: status === 409 ? 'DUPLICATE_APPLICATION' : 'FORBIDDEN',
+        details: status === 409 ? { existingApplicationId: 'A01' } : undefined,
+      }),
+    );
+    setAuthTokenProvider(() => 'valid-token');
+    setUnauthorizedHandler(handler);
+
+    await expect(apiClient('/example')).rejects.toMatchObject({
+      kind: status === 409 ? 'conflict' : 'forbidden',
+      message: status === 409 ? 'Duplicate application.' : 'Forbidden.',
+      ...(status === 409
+        ? { code: 'DUPLICATE_APPLICATION', details: { existingApplicationId: 'A01', status } }
+        : { details: { status } }),
+    });
+    expect(handler).not.toHaveBeenCalled();
   });
 
   it('preserves structured error code, fields, details, and status', async () => {

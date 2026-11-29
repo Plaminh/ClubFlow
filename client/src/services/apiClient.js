@@ -1,9 +1,14 @@
 import { UiError } from './uiError.js';
 
 let getAuthToken = () => null;
+let handleUnauthorized = () => {};
 
 export function setAuthTokenProvider(provider) {
   getAuthToken = typeof provider === 'function' ? provider : () => null;
+}
+
+export function setUnauthorizedHandler(handler) {
+  handleUnauthorized = typeof handler === 'function' ? handler : () => {};
 }
 
 const STATUS_KINDS = {
@@ -82,6 +87,7 @@ export async function apiClient(
   // Error bodies are JSON even for blob/text downloads, so read them as such.
   const data = await readBody(response, response.ok ? responseType : 'auto');
   if (!response.ok) {
+    if (response.status === 401 && token) handleUnauthorized(token);
     const kind = STATUS_KINDS[response.status] ?? 'unknown';
     const message =
       (data && typeof data === 'object' && (data.error || data.message)) || DEFAULT_MESSAGES[kind];
