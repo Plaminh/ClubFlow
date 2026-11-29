@@ -72,6 +72,26 @@ async function viewOf(campaign, db) {
   };
 }
 
+export async function getCurrentPublicCampaign() {
+  const campaign = await campaigns.findCurrentPublishedCampaign();
+  if (!campaign) {
+    throw new AppError(
+      HTTP_STATUS.NOT_FOUND,
+      'NO_PUBLIC_CAMPAIGN',
+      'No public campaign is currently available.',
+    );
+  }
+
+  const phase = phaseOf(campaign);
+  return {
+    campaign,
+    phase,
+    acceptingApplications: phase === 'open',
+    positions: await campaigns.findPositions(campaign.id),
+    slots: slotsOf(campaign),
+  };
+}
+
 // Campaign fields a published campaign must have, in order (R1).
 function campaignErrors(campaign) {
   const errors = {};
