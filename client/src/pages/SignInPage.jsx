@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import Button from '../components/atoms/Button/index.js';
+import Alert from '../components/molecules/Alert/index.js';
 import SignInForm from '../components/organisms/SignInForm/index.js';
 import MainTemplate from '../components/templates/MainTemplate/index.js';
 import { useDemoSession } from '../contexts/demoSession.js';
@@ -8,7 +9,7 @@ import { postSignInDestination } from '../routes/navigation.js';
 import { ROUTES } from '../routes/paths.js';
 
 export default function SignInPage() {
-  const { account, role, status } = useDemoSession();
+  const { account, role, status, sessionExpired } = useDemoSession();
   const location = useLocation();
   const auth = useSignIn();
 
@@ -38,6 +39,11 @@ export default function SignInPage() {
         </Button>
       }
     >
+      {sessionExpired ? (
+        <Alert tone="warning" title="Phiên đăng nhập đã kết thúc" live>
+          <p>Vui lòng đăng nhập lại để tiếp tục.</p>
+        </Alert>
+      ) : null}
       <SignInForm
         onSubmit={handleSubmit}
         pending={auth.pending}

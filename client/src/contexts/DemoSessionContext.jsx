@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import * as authService from '../services/authService.js';
-import { setAuthTokenProvider } from '../services/apiClient.js';
+import { setAuthTokenProvider, setUnauthorizedHandler } from '../services/apiClient.js';
 import { DemoSessionContext } from './demoSession.js';
+import { ROUTES } from '../routes/paths.js';
 
 const STORAGE_KEY = 'clubflow.demoSession';
 
@@ -22,6 +24,8 @@ function save(value) {
 }
 
 export function DemoSessionProvider({ children }) {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [initial] = useState(() => {
     const saved = readSaved();
     const token = typeof saved.token === 'string' ? saved.token : null;
@@ -31,8 +35,14 @@ export function DemoSessionProvider({ children }) {
   const [status, setStatus] = useState(initial.token ? 'loading' : 'ready');
   const [account, setAccount] = useState(null);
   const [token, setToken] = useState(initial.token);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [dataVersion, setDataVersion] = useState(0);
   const [sessionEpoch, setSessionEpoch] = useState(0);
+  const tokenRef = useRef(token);
+  const locationRef = useRef(location);
+  const navigateRef = useRef(navigate);
+  const unauthorizedHandled = useRef(false);
+  const removeSavedSession = useRef(false);
   const [accounts] = useState(() =>
     authService.DEMO_CREDENTIALS.map(
       ({ password: _password, username: _username, ...user }) => user,
@@ -46,17 +56,51 @@ export function DemoSessionProvider({ children }) {
     [setAccount],
   );
 
-  const clearSession = useCallback(() => {
-    setToken(null);
-    applyIdentity(null);
-    setStatus('ready');
-    setSessionEpoch((epoch) => epoch + 1);
-  }, [applyIdentity, setSessionEpoch, setStatus, setToken]);
+  const clearSession = useCallback(
+    ({ removeStoredSession = false } = {}) => {
+      if (removeStoredSession) {
+        removeSavedSession.current = true;
+        try {
+          window.sessionStorage.removeItem(STORAGE_KEY);
+        } catch {
+          // The current tab can still work when sessionStorage is unavailable.
+        }
+      }
+      setToken(null);
+      applyIdentity(null);
+      setStatus('ready');
+      setSessionEpoch((epoch) => epoch + 1);
+    },
+    [applyIdentity, setSessionEpoch, setStatus, setToken],
+  );
 
   useEffect(() => {
     setAuthTokenProvider(() => token);
     return () => setAuthTokenProvider(null);
   }, [token]);
+
+  useEffect(() => {
+    tokenRef.current = token;
+    locationRef.current = location;
+    navigateRef.current = navigate;
+  }, [location, navigate, token]);
+
+  useEffect(() => {
+    setUnauthorizedHandler((rejectedToken) => {
+      if (!rejectedToken || rejectedToken !== tokenRef.current || unauthorizedHandled.current) {
+        return;
+      }
+
+      unauthorizedHandled.current = true;
+      setSessionExpired(true);
+      clearSession({ removeStoredSession: true });
+      navigateRef.current(ROUTES.LOGIN, {
+        replace: true,
+        state: { from: locationRef.current, sessionExpired: true },
+      });
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [clearSession]);
 
   useEffect(() => {
     if (!initial.token) return undefined;
@@ -73,7 +117,11 @@ export function DemoSessionProvider({ children }) {
         // Only an invalid token ends the session. A server error (e.g. mock
         // error mode) keeps the saved identity so each screen can show its own
         // Error + Retry; the API still authorizes every request.
-        if (error?.details?.status !== 401 && initial.user) {
+        if (error?.details?.status === 401) {
+          if (!unauthorizedHandled.current) clearSession({ removeStoredSession: true });
+          return;
+        }
+        if (initial.user) {
           applyIdentity(initial.user);
           setStatus('ready');
           return;
@@ -88,12 +136,28 @@ export function DemoSessionProvider({ children }) {
   }, [applyIdentity, clearSession, initial.token, initial.user]);
 
   useEffect(() => {
-    save({ token, user: token && account ? account : null });
+    if (token && account) {
+      save({ token, user: account });
+      return;
+    }
+    if (token) return;
+    if (!removeSavedSession.current) {
+      save({ token: null, user: null });
+      return;
+    }
+    removeSavedSession.current = false;
+    try {
+      window.sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // The current tab can still work when sessionStorage is unavailable.
+    }
   }, [token, account]);
 
   const signIn = useCallback(
     async (credentials) => {
       const session = await authService.signIn(credentials);
+      unauthorizedHandled.current = false;
+      setSessionExpired(false);
       setToken(session.token);
       applyIdentity(session.user);
       setStatus('ready');
@@ -138,6 +202,7 @@ export function DemoSessionProvider({ children }) {
   const value = useMemo(
     () => ({
       status,
+      sessionExpired,
       accounts,
       account,
       accountId,
@@ -151,6 +216,7 @@ export function DemoSessionProvider({ children }) {
     }),
     [
       status,
+      sessionExpired,
       accounts,
       account,
       accountId,

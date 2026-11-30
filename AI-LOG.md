@@ -1643,3 +1643,23 @@ Rejected: A test for `409 CAMPAIGN_LOCKED` and an `it.todo` for the apply-after-
 By hand: Posting the suggested comment to issue #6, opening the PR after T050 merges, and the decisions above.
 
 Verified: `npm test` in `server/`: 53 passed, 1 todo, 5 failed, the same 5 intentional `auth-401.test.js` tests (waiting for T041). Root `npm run lint` and `npm run format:check` clean. `git diff -- server/test docs/api` after the code commit: empty. Not done: the contract-check run and the C3 browser walk, because sign-in (T041) does not exist on the server yet.
+
+---
+
+## 2026-11-29 — PA#4 T042 — Client session expiry on HTTP 401
+
+Tool: OpenCode (GPT-6 Luna Fast).
+
+Asked for: Make authenticated API 401 responses clear the active session, redirect to sign-in with a message, and preserve safe return navigation without affecting other HTTP errors.
+
+Kept: Existing `apiClient`, bearer-token provider, `DemoSessionProvider`, React Router hierarchy, sign-in form, shared Alert component, and 409/business-error handling.
+
+Changed: Added an API-client unauthorized callback registered by the session provider; an authenticated 401 for the current token now clears `sessionStorage` and user state, navigates to `/login`, shows a one-time session-expired alert, and carries the intended route through existing role-safe post-login navigation. Added service and UI tests; updated T042.
+
+Rejected: Calling the logout endpoint, redirecting for 403/409 or other failures, and adding another session store or auth mechanism.
+
+By hand: Not recorded at the time; team review remains required before acceptance.
+
+Verified: Targeted client tests passed (4 files, 59 tests); full client suite passed (31 files, 291 tests); `npm run lint`, `npm run format:check`, and `git diff --check` passed. Tests cover repeated 401s, one notification, session clearing, safe return to the protected destination, and unchanged 403/409 behavior.
+
+Limitations: No browser walkthrough was run; manual review remains outstanding. No commit or push was made.

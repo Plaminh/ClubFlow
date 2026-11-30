@@ -95,7 +95,7 @@ Order of work that follows from it: Hoàng starts with `020`–`030`, Nguyệt w
 
 - [ ] T040 `010` users migration and seed (the 5 demo accounts plus `studentC`, an applicant with no application for the PA#6 live demo; `bcryptjs` hashes, cost 10)
 - [ ] T041 Turns `server/test/security/auth-401.test.js` green (red since `2b5dc14`). Issue tokens with `signUserToken(user)` from `src/utils/jwt.js`. `POST /api/auth/login` (same `401` for wrong password and unknown e-mail, `exp` ≤ 24 h), `GET /api/auth/me`, `POST /api/auth/logout`, `GET`/`PATCH /api/me/profile` (a `role` field is ignored)
-- [ ] T042 Front end: `401` clears the session and opens sign-in with a message
+- [x] T042 Front end: `401` clears the session and opens sign-in with a message
 - [ ] T043 C1 `GET /api/campaigns/current`; "open" means `opensOn <= APP_TODAY <= closesOn` (spec FR-19)
 - [ ] T044 `050` applications; C5 `POST /api/applications` — **R2**, **R3**, **S5** (PDF magic bytes, 5 MB, server-made name)
 - [ ] T045 C6 `GET /api/me/applications` — **S4** (own applications only)
