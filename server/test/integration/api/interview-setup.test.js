@@ -242,8 +242,4 @@ describe('Interview setup (C4)', () => {
     expect(allowed.status).toBe(200);
     expect(allowed.body.interviewSetup.roomIds).toEqual(['room-a201', 'room-b105']);
   });
-
-  it.todo(
-    'Setup saving the interview setup after the first valid application returns 409 INTERVIEW_SETUP_LOCKED (needs applications, migration 050, T044)',
-  );
 });
