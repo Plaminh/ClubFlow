@@ -2,6 +2,10 @@
 
 These endpoints cover C7 and preserve per-Application independence. Every endpoint requires Executive role except the protected CV endpoint, which additionally supports owner/assignment-based access.
 
+**Starting state (PA#4).** Runs alone on a fresh seed and needs nothing more: A01–A03 are seeded pending review, A01 with the seeded private note, and applications are still open, which screening does not need.
+
+**Opening requests.** None. Run from top to bottom, the requests below build their own state on the fresh seed: the list and the A01 detail show the seed; the `PATCH` replaces the note on A01; the three decisions shortlist A01, A02 and A03, each changing only its own application (R4: A02 is still `pendingReview` when A01 is decided); the CSV then lists the three as shortlisted; the CV is A01's seeded file.
+
 ## GET /api/campaigns/{campaignId}/applications
 
 **Purpose**: Return the Executive review page, including paginated summaries, filter-aware statistics, and Position filter options in one request.
@@ -187,7 +191,7 @@ Content-Type: application/json
 {
   "id": "A01",
   "screeningStatus": "shortlisted",
-  "reviewedAt": "2026-11-17T10:05:00+07:00"
+  "reviewedAt": "…"
 }
 ```
 
@@ -207,7 +211,7 @@ Content-Type: application/json
 {
   "id": "A02",
   "screeningStatus": "shortlisted",
-  "reviewedAt": "2026-11-17T10:07:00+07:00"
+  "reviewedAt": "…"
 }
 ```
 
@@ -227,7 +231,7 @@ Content-Type: application/json
 {
   "id": "A03",
   "screeningStatus": "shortlisted",
-  "reviewedAt": "2026-11-17T10:09:00+07:00"
+  "reviewedAt": "…"
 }
 ```
 
@@ -286,6 +290,7 @@ The body of that answer is the PDF itself, so the answer block above has no body
 
 ## Changes
 
+- 2026-11-30 (PA#4): Added the starting state and the opening requests: none are needed, the fresh seed is the starting state, and the new **Opening requests** line says what the examples do in order. The screening decisions' `reviewedAt` is a server time, shown as `"…"` (was fixed times of 2026-11-17). No endpoint, field, status or error code changed. Why: PA#4 runs each contract file alone on a fresh seed (tasks.md T013, T053), and the server stamps `reviewedAt` when it records a decision.
 - 2026-11-21 (PA#4): Starting state: this file runs alone on a fresh seed (README, Seed State) and needs nothing more: A01–A03 are seeded pending review, and A01 already carries the seeded private note, so the A01 detail example now shows that note (was `""`) before the PATCH example replaces it. CV access follows the README Access Rule: a caller who may not see the CV gets `404 APPLICATION_NOT_FOUND` (was `403 CV_FORBIDDEN`); the PDF is sent with `X-Content-Type-Options: nosniff`; the example no longer fixes `Content-Length`, which depends on the seeded file. Why: PA#4 seed state and rules S4/S5.
 - 2026-11-19: The CSV and PDF examples no longer carry their body inside the `http` answer block, because the course contract-check reads that block as JSON; the CSV text is shown in a `text` block after the answer. The answers themselves did not change.
 - 2026-11-18: Added composite list/statistics semantics, exact query limits, independent A01/A02/A03 decisions, note limits, permitted CSV fields, protected CV authorization, and deterministic examples.
