@@ -1681,3 +1681,5 @@ Rejected: Editing the notifications part of 06 (another member's) or `05-intervi
 By hand: Not yet; the team reviews the hand computation of the draft (in the review report) and the three commits before pushing.
 
 Verified: `node tools/validate-api-docs.mjs` passes (9 files, 37 endpoints, 75 request examples); every JSON answer body in the three files parses with `…` treated as the checker treats it; root `npm run format:check` and `npm run lint` clean. Not done: `contract-check` against the server, because the endpoints of these files do not exist yet.
+
+Follow-up (same day): the reviewer asked for a refused second decision on A01 in 03 (R4). Kept: `cec0a5c`, which adds the `409 SCREENING_ALREADY_DECIDED` example with the PA#3 mock's error text ("Screening has already been decided."); A01 stays shortlisted in the CSV example after it. Verified: `node tools/validate-api-docs.mjs` passes (76 request examples); root `npm run lint` and `npm run format:check` clean.
