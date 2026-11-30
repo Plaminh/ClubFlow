@@ -3,6 +3,7 @@ import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { withTransaction } from '../db/transaction.js';
 import AppError from '../errors/AppError.js';
 import * as campaigns from '../repositories/campaign.repository.js';
+import * as setups from '../repositories/interview-setup.repository.js';
 
 // docs/api/07-campaign-management.md (C3). "Today" is env.appToday, never the machine clock.
 
@@ -48,6 +49,68 @@ function slotsOf({ interviewDate, interviewWindow }) {
   return slots;
 }
 
+// At least one interview of slotMinutes fits in the interview window.
+function fitsWindow({ interviewWindow, slotMinutes }) {
+  const minutes = (time) => {
+    const [hours, rest] = time.split(':').map(Number);
+    return hours * 60 + rest;
+  };
+  return minutes(interviewWindow.end) - minutes(interviewWindow.start) >= slotMinutes;
+}
+
+// The interviewer has availability, and all of it is on the interview date (UTC+7).
+function availableOn(availability, interviewDate) {
+  const dayStart = Date.parse(`${interviewDate}T00:00:00+07:00`);
+  const dayEnd = dayStart + 24 * 60 * 60 * 1000;
+  return (
+    availability.length > 0 &&
+    availability.every(
+      ({ start, end }) => Date.parse(start) >= dayStart && Date.parse(end) <= dayEnd,
+    )
+  );
+}
+
+const duplicateAt = (values, index) => values.indexOf(values[index]) < index;
+
+// The composite interview setup read model (C4); an assignment per interviewer who has positions
+// or availability in this campaign.
+async function setupOf(campaignId, db) {
+  // One query at a time: a transaction's client runs queries one after another.
+  const interviewers = await setups.findInterviewers(db);
+  const rooms = await setups.findRooms(db);
+  const roomIds = await setups.findRoomIds(campaignId, db);
+  const interviewerPositions = await setups.findInterviewerPositions(campaignId, db);
+  const slots = await setups.findInterviewerSlots(campaignId, db);
+  const assignments = interviewers
+    .map(({ id, name }) => {
+      const own = interviewerPositions.filter((row) => row.interviewerId === id);
+      const availability = slots
+        .filter((slot) => slot.interviewerId === id)
+        .map(({ start, end }) => ({ start, end }));
+      return {
+        interviewerId: id,
+        interviewerName: name,
+        positionIds: own.map((row) => row.positionId),
+        positionNames: own.map((row) => row.positionName),
+        availability,
+        availabilityText: availability
+          .map(({ start, end }) => `${start.slice(11, 16)}-${end.slice(11, 16)}`)
+          .join(', '),
+      };
+    })
+    .filter((assignment) => assignment.positionIds.length || assignment.availability.length);
+  return {
+    interviewers,
+    rooms,
+    assignments,
+    roomIds,
+    // shortcut: applications (migration 050, T044) do not exist yet, so the setup never locks;
+    // lock it with lockReason 'applicationExists' at the first valid application then.
+    locked: false,
+    lockReason: null,
+  };
+}
+
 async function viewOf(campaign, db) {
   const positions = await campaigns.findPositions(campaign.id, db);
   return {
@@ -56,16 +119,7 @@ async function viewOf(campaign, db) {
     // shortcut: applications (migration 050, T044) do not exist yet, so every count is 0; count them then.
     positions: positions.map((position) => ({ ...position, applicationCount: 0 })),
     slots: slotsOf(campaign),
-    // shortcut: interviewers, rooms and assignments come with migration 040 (T051) and the
-    // first-application lock with 050 (T044); empty and unlocked until then.
-    interviewSetup: {
-      interviewers: [],
-      rooms: [],
-      assignments: [],
-      roomIds: [],
-      locked: false,
-      lockReason: null,
-    },
+    interviewSetup: await setupOf(campaign.id, db),
     // shortcut: schedule confirmation (T055) is not stored yet, so no campaign is locked.
     locked: false,
     lockReason: null,
@@ -84,11 +138,59 @@ function campaignErrors(campaign) {
   if (campaign.closesOn && campaign.closesOn >= campaign.interviewDate) {
     errors.interviewDate = 'The interview date must be after the closing date.';
   }
-  const [startHour, startMinute] = campaign.interviewWindow.start.split(':').map(Number);
-  const [endHour, endMinute] = campaign.interviewWindow.end.split(':').map(Number);
-  if ((endHour - startHour) * 60 + endMinute - startMinute < campaign.slotMinutes) {
+  if (!fitsWindow(campaign)) {
     errors.slotMinutes = 'At least one interview must fit in the interview window.';
   }
+  return errors;
+}
+
+// R1: every position needs an interviewer who is available on the interview date.
+function coverageErrors(positions, assignments, interviewDate) {
+  const covered = new Set(
+    assignments
+      .filter((assignment) => availableOn(assignment.availability, interviewDate))
+      .flatMap((assignment) => assignment.positionIds),
+  );
+  return positions.every((position) => covered.has(position.id))
+    ? {}
+    : { assignments: 'Every position needs an eligible interviewer.' };
+}
+
+// C4 checks that need the campaign or the database, keyed by the request's field paths.
+function setupErrors(campaign, setup, { rooms, interviewers, positions }) {
+  const errors = {};
+  if (campaign.closesOn && setup.interviewDate <= campaign.closesOn) {
+    errors.interviewDate = 'The interview date must be after the closing date.';
+  }
+  if (!fitsWindow(setup)) {
+    errors.slotMinutes = 'At least one interview must fit in the interview window.';
+  }
+
+  const roomIds = new Set(rooms.map((room) => room.id));
+  setup.roomIds.forEach((roomId, index) => {
+    if (!roomIds.has(roomId)) errors[`roomIds.${index}`] = 'No such room.';
+    else if (duplicateAt(setup.roomIds, index)) errors[`roomIds.${index}`] = 'Selected twice.';
+  });
+
+  const interviewerIds = new Set(interviewers.map((interviewer) => interviewer.id));
+  const positionIds = new Set(positions.map((position) => position.id));
+  const assigned = setup.assignments.map((assignment) => assignment.interviewerId);
+  setup.assignments.forEach((assignment, index) => {
+    const path = `assignments.${index}`;
+    if (!interviewerIds.has(assignment.interviewerId)) {
+      errors[`${path}.interviewerId`] = 'No such interviewer.';
+    } else if (duplicateAt(assigned, index)) {
+      errors[`${path}.interviewerId`] = 'This interviewer is assigned twice.';
+    }
+    assignment.positionIds.forEach((positionId, positionIndex) => {
+      const key = `${path}.positionIds.${positionIndex}`;
+      if (!positionIds.has(positionId)) errors[key] = 'This campaign has no such position.';
+      else if (duplicateAt(assignment.positionIds, positionIndex)) errors[key] = 'Selected twice.';
+    });
+    if (!availableOn(assignment.availability, setup.interviewDate)) {
+      errors[`${path}.availability`] = 'Availability must be on the interview date.';
+    }
+  });
   return errors;
 }
 
@@ -253,6 +355,39 @@ export function deletePosition(campaignId, positionId) {
   });
 }
 
+// C4: saves the interview date, window and slot length with the rooms, assignments and availability.
+export function updateInterviewSetup(id, setup) {
+  return withTransaction(async (db) => {
+    const current = await lockedCampaign(id, db);
+    // shortcut: applications (migration 050, T044) do not exist yet, so 409
+    // INTERVIEW_SETUP_LOCKED cannot happen; refuse here once the campaign has a valid application.
+    const positions = await campaigns.findPositions(id, db);
+    const rooms = await setups.findRooms(db);
+    const interviewers = await setups.findInterviewers(db);
+    const errors = setupErrors(current, setup, { rooms, interviewers, positions });
+    const published = current.status === 'published';
+    // A published campaign stays complete (R1).
+    if (published) {
+      Object.assign(errors, coverageErrors(positions, setup.assignments, setup.interviewDate));
+    }
+    refuseFields(errors);
+
+    const campaign = {
+      ...current,
+      interviewDate: setup.interviewDate,
+      interviewWindow: setup.interviewWindow,
+      slotMinutes: setup.slotMinutes,
+    };
+    if (published) {
+      await campaigns.lockPublishing(db);
+      await refuseActiveConflict(campaign, db);
+    }
+    await campaigns.updateCampaign(campaign, db);
+    await setups.replaceSetup(id, setup, db);
+    return viewOf(await campaigns.findCampaign(id, db), db);
+  });
+}
+
 // R1: a campaign publishes only when it is complete; otherwise it stays a draft.
 export function publishCampaign(id) {
   return withTransaction(async (db) => {
@@ -270,10 +405,9 @@ export function publishCampaign(id) {
     const positions = await campaigns.findPositions(id, db);
     const errors = { ...campaignErrors(campaign), ...positionErrors(positions) };
     if (positions.length === 0) errors.positions = 'Add at least one position.';
-    // shortcut: rooms and interviewer assignments come with migration 040 (T051); until then
-    // none can exist, so publish is always refused here. Check the saved setup then.
-    errors.roomIds = 'Select at least one room.';
-    errors.assignments = 'Every position needs an eligible interviewer.';
+    const setup = await setupOf(id, db);
+    if (setup.roomIds.length === 0) errors.roomIds = 'Select at least one room.';
+    Object.assign(errors, coverageErrors(positions, setup.assignments, campaign.interviewDate));
     refuseFields(errors, 'The campaign is not complete.');
 
     await campaigns.markPublished(id, db);

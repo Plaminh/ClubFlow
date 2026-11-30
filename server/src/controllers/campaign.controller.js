@@ -34,3 +34,11 @@ export async function closeApplications(req, res) {
   const summary = await campaignService.closeApplications(req.validated.params.campaignId);
   res.status(HTTP_STATUS.OK).json(summary);
 }
+
+export async function updateInterviewSetup(req, res) {
+  const view = await campaignService.updateInterviewSetup(
+    req.validated.params.campaignId,
+    req.validated.body,
+  );
+  res.status(HTTP_STATUS.OK).json(view);
+}
