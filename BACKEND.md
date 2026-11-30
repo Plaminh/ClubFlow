@@ -214,7 +214,7 @@ To be written (T061).
 | What | Why | Done by |
 | --- | --- | --- |
 | `GET /api/campaigns/{campaignId}` returns `applicationCount: 0` and `locked: false`; `DELETE …/positions/{positionId}` never answers `409 POSITION_HAS_APPLICATIONS`. | Applications arrive with migration `050`. | T044, then T050 |
-| The interview setup never locks: `interviewSetup.locked` is always `false` (the contract's seeded `cmp-2026-hk1` shows `true`, `applicationExists`), and `PATCH …/interview-setup` never answers `409 INTERVIEW_SETUP_LOCKED`. Its test is an `it.todo` in `server/test/integration/api/interview-setup.test.js`. | The lock comes at the first valid application, and applications arrive with migration `050`. | T044, then T051 |
+| The interview setup never locks: `interviewSetup.locked` is always `false` (the contract's seeded `cmp-2026-hk1` shows `true`, `applicationExists`), and `PATCH …/interview-setup` never answers `409 INTERVIEW_SETUP_LOCKED`. Its test is written red when applications exist, in `server/test/integration/api/interview-setup.test.js`. | The lock comes at the first valid application, and applications arrive with migration `050`. | T044, then T051 |
 | `PATCH …/interview-setup` never answers `409 CAMPAIGN_CONFIRMED`. | The schedule and its confirmation do not exist yet. | T055 |
 | `409 CAMPAIGN_CONFIRMED` is never answered by `PATCH`/`DELETE` on a campaign. | The schedule and its confirmation do not exist yet. | T055 |
 | `POST /api/campaigns/{campaignId}/close-applications` never answers `409 CAMPAIGN_LOCKED`. | The schedule and its confirmation do not exist yet. | T055 |
