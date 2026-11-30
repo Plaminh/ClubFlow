@@ -364,13 +364,7 @@ export function updateInterviewSetup(id, setup) {
     const positions = await campaigns.findPositions(id, db);
     const rooms = await setups.findRooms(db);
     const interviewers = await setups.findInterviewers(db);
-    const errors = setupErrors(current, setup, { rooms, interviewers, positions });
-    const published = current.status === 'published';
-    // A published campaign stays complete (R1).
-    if (published) {
-      Object.assign(errors, coverageErrors(positions, setup.assignments, setup.interviewDate));
-    }
-    refuseFields(errors);
+    refuseFields(setupErrors(current, setup, { rooms, interviewers, positions }));
 
     const campaign = {
       ...current,
@@ -378,7 +372,7 @@ export function updateInterviewSetup(id, setup) {
       interviewWindow: setup.interviewWindow,
       slotMinutes: setup.slotMinutes,
     };
-    if (published) {
+    if (current.status === 'published') {
       await campaigns.lockPublishing(db);
       await refuseActiveConflict(campaign, db);
     }
