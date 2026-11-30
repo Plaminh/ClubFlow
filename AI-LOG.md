@@ -1663,3 +1663,21 @@ By hand: Not recorded at the time; team review remains required before acceptanc
 Verified: Targeted client tests passed (4 files, 59 tests); full client suite passed (31 files, 291 tests); `npm run lint`, `npm run format:check`, and `git diff --check` passed. Tests cover repeated 401s, one notification, session clearing, safe return to the protected destination, and unchanged 403/409 behavior.
 
 Limitations: No browser walkthrough was run; manual review remains outstanding. No commit or push was made.
+
+## 2026-11-30 - PA#4 T051 (issue #14) and T050 PR 2 (issue #13) - Rooms, interviewer slots and assignments; C4 interview setup
+
+Tool: Claude Code (Sonnet 5.5, subagent).
+
+Asked for: Implement issue #14 (migration `040`, `PATCH /api/campaigns/{campaignId}/interview-setup`) and the second half of issue #13: `GET /api/campaigns/{id}` returns the saved interview setup, R1 publish checks the saved setup instead of always refusing, and the `it.todo` "R1 publishing a complete campaign returns 200" becomes a real test. Tests committed red before the code, no contract change unless needed, local commits only.
+
+Kept: `1d2cc31` (migration `040-interview-setup.sql`: `rooms`, `campaign_rooms`, `interviewer_positions`, `interviewer_slots`; seed module `040-interview-setup.js` with rooms A-201 and B-105, `int-content` for Content and `int-comms` for Communications, both available 09:00-12:00 on 2026-12-02), `d302dd6` (red tests: `server/test/integration/api/interview-setup.test.js` and three R1 tests in `campaigns.test.js`; 6 failed, 5 with `404` because the route did not exist and one because the seeded setup came back empty), `24f44ff` (validator `interviewSetupBody`, controller, route, `interview-setup.repository.js`, and in `campaign.service.js` `setupOf`, `setupErrors`, `coverageErrors`, `updateInterviewSetup`; publish now reports `roomIds` only when no room is saved and `assignments` only when a position has no interviewer available on the interview date).
+
+Changed: Shape checks (date, window, 15/20/30, non-empty lists, start before end) stay in zod; checks that need the campaign or the database (interview date after `closesOn`, at least one slot fits the window, rooms and interviewers exist, positions belong to this campaign, nothing selected twice, availability on the interview date) are in the service, keyed by nested paths such as `roomIds.1` and `assignments.0.positionIds.1`. The availability error is keyed `assignments.<i>.availability` (not per interval) because C3's `InterviewSetupCard` shows errors under that key. On a published campaign the setup must still cover every position (R1) and a new interview date is checked against the active campaign, as a published `PATCH /api/campaigns/{id}` already does. The first draft read the setup with `Promise.all` on the transaction's client; pg warned that a client runs one query at a time, so the reads are sequential. Assignments and interviewers are listed by interviewer name, which gives the contract's order (Gia Huy, Linh Tran).
+
+Rejected: A contract change: none was needed. Saving the setup in `POST /api/campaigns`: the contract configures it through the setup endpoint. A client change: `campaignService.saveDraft`/`publish` already call the endpoint in the contract's shape, so C3 needed none.
+
+By hand: Not recorded at the time; the team reviews the commits before pushing.
+
+Not done (`shortcut:` in `campaign.service.js`, rows in `BACKEND.md` section 9): the setup never locks and `409 INTERVIEW_SETUP_LOCKED` cannot happen until applications exist (migration `050`, T044); its test is an `it.todo`. `409 CAMPAIGN_CONFIRMED` waits for T055.
+
+Verified: `npm test` in `server/`: 63 passed, 1 todo, 5 failed, the same 5 intentional `auth-401.test.js` tests (waiting for T041). The seed test gives the same state on an empty and a seeded database with `040`. The opening requests of `docs/api/07-campaign-management.md` run in order through the app on a fresh seed: create `201`, setup `200`, publish `200` with `phase: before-open`, published edit `200`. Root `npm run lint` and `npm run format:check` clean. `git diff -- server/test docs/api` after the code commit: empty. Not done: the C3 browser walk, because sign-in (T041) does not exist on the server yet.
