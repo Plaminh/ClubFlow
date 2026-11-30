@@ -37,6 +37,28 @@ function publish(campaignId) {
   return request(app).post(`/api/campaigns/${campaignId}/publish`).set('Authorization', exec());
 }
 
+// The interview setup of the contract's PATCH …/interview-setup example.
+const SETUP_2027 = {
+  interviewDate: '2027-02-01',
+  interviewWindow: { start: '09:00', end: '12:00' },
+  slotMinutes: 30,
+  roomIds: ['room-a201', 'room-b105'],
+  assignments: [
+    {
+      interviewerId: 'iv-giahuy',
+      positionIds: ['pos-2027-content'],
+      availability: [{ start: '2027-02-01T09:00:00+07:00', end: '2027-02-01T12:00:00+07:00' }],
+    },
+  ],
+};
+
+function saveSetup(campaignId, body) {
+  return request(app)
+    .patch(`/api/campaigns/${campaignId}/interview-setup`)
+    .set('Authorization', exec())
+    .send(body);
+}
+
 function getCampaign(campaignId) {
   return request(app).get(`/api/campaigns/${campaignId}`).set('Authorization', exec());
 }
@@ -109,9 +131,65 @@ describe('Campaign management (C3)', () => {
     expect((await getCampaign(id)).body.campaign.status).toBe('draft');
   });
 
-  it.todo(
-    'R1 publishing a complete campaign returns 200 and status published (needs rooms and assignments, migration 040, T051)',
-  );
+  it('R1 publishing a campaign with no rooms or interviewers returns 400 and it stays a draft', async () => {
+    await expectPublishRefused(DRAFT_2027, 'roomIds');
+    const refused = await publish('cmp-2027-hk1');
+    expect(typeof refused.body.fieldErrors.assignments).toBe('string');
+  });
+
+  it('R1 publishing a campaign with a position no interviewer is available for returns 400 and it stays a draft', async () => {
+    const created = await createDraft({
+      ...DRAFT_2027,
+      positions: [
+        ...DRAFT_2027.positions,
+        {
+          departmentName: 'Operations',
+          name: 'Event Operations',
+          quota: 1,
+          description: 'Coordinate recruitment-day logistics.',
+          requirements: 'Reliable planning.',
+        },
+      ],
+    });
+    expect(created.status).toBe(201);
+    expect((await saveSetup('cmp-2027-hk1', SETUP_2027)).status).toBe(200);
+
+    const uncovered = await publish('cmp-2027-hk1');
+    expect(uncovered.status).toBe(400);
+    expect(uncovered.body.code).toBe('VALIDATION_ERROR');
+    expect(typeof uncovered.body.fieldErrors.assignments).toBe('string');
+    expect(uncovered.body.fieldErrors.roomIds).toBeUndefined();
+
+    // The interviewer's saved availability is no longer on the moved interview date.
+    await request(app)
+      .delete('/api/campaigns/cmp-2027-hk1/positions/pos-2027-event-operations')
+      .set('Authorization', exec())
+      .expect(200);
+    await request(app)
+      .patch('/api/campaigns/cmp-2027-hk1')
+      .set('Authorization', exec())
+      .send({ interviewDate: '2027-02-02' })
+      .expect(200);
+    const unavailable = await publish('cmp-2027-hk1');
+    expect(unavailable.status).toBe(400);
+    expect(typeof unavailable.body.fieldErrors.assignments).toBe('string');
+
+    expect((await getCampaign('cmp-2027-hk1')).body.campaign.status).toBe('draft');
+  });
+
+  it('R1 publishing a complete campaign returns 200 and status published', async () => {
+    expect((await createDraft(DRAFT_2027)).status).toBe(201);
+    expect((await saveSetup('cmp-2027-hk1', SETUP_2027)).status).toBe(200);
+
+    const published = await publish('cmp-2027-hk1');
+
+    expect(published.status).toBe(200);
+    expect(published.body.campaign).toMatchObject({ id: 'cmp-2027-hk1', status: 'published' });
+    expect(typeof published.body.campaign.publishedAt).toBe('string');
+    expect(published.body.phase).toBe('before-open');
+    expect(published.body.interviewSetup.roomIds).toEqual(['room-a201', 'room-b105']);
+    expect((await getCampaign('cmp-2027-hk1')).body.campaign.status).toBe('published');
+  });
 
   it('Access an applicant gets 403 ROLE_FORBIDDEN, the executive gets the seeded campaign', async () => {
     const forbidden = await request(app)
