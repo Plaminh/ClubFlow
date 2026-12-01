@@ -5,6 +5,7 @@ import authRouter from './auth.routes.js';
 import profileRouter from './profile.routes.js';
 import applicationRouter from './application.routes.js';
 import applicantRouter from './applicant.routes.js';
+import reviewRouter from './review.routes.js';
 
 // Mounts one router per screen area and nothing else: no endpoint, check or SQL lives here.
 // Each owner adds their own file and one line below (specs/003-pa4-express-server/tasks.md):
@@ -18,6 +19,7 @@ router.use('/health', healthRouter);
 // Mount routers with static /campaigns paths (GET /campaigns/current) above this line:
 // GET /campaigns/:campaignId would otherwise answer them with 401.
 router.use('/campaigns', campaignRouter);
+router.use('/campaigns', reviewRouter);
 router.use('/auth', authRouter);
 router.use('/me', profileRouter);
 router.use('/me', applicantRouter);
