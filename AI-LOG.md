@@ -1781,3 +1781,23 @@ By hand: Not recorded at the time; team review remains required before acceptanc
 Verified: Focused C6 tests passed (8/8); full server suite passed (20 files, 108 passed, 0 todo); root `npm run lint`, `npm run format:check`, and `git diff --check` passed. Diff review confirmed only the ten authorized files changed.
 
 Limitations: `confirmedInterview` and `result` are always `null` until schedule confirmation (T055) and final results (T056) exist; the shortcut is marked in the repository DTO and documented in `BACKEND.md`. No commit or push was made.
+
+---
+
+## 2026-12-02 - PA#4 T053 (issue #16) - C7 Executive application review (R4, S1, S4)
+
+Tool: Claude Code (Sonnet 5.5).
+
+Asked for: Read issue #16 (T053) and implement it on its own branch `feature/t053-review`, local commits only, no pull request before the owner's review; plus step-by-step instructions to test the result.
+
+Kept: `9dd95b0` (red tests: `server/test/integration/api/review.test.js`, 23 tests; all failed with `404 NOT_FOUND` because the routes did not exist), `e54364d` (`review.routes.js`, `review.validators.js`, `review.controller.js`, `review.service.js`, `review.repository.js`, one mount line in `routes/index.js`): list with search, position, status, sort and pagination plus campaign and filtered statistics, detail, CSV, private note, screening decision.
+
+Changed: No migration `060`: `050-applications.sql` (T044) already holds `screening_status`, `reviewed_at` and `private_note`, and its seed holds the note on A01, so a `060` would only repeat them. R4 is one conditional `UPDATE … AND screening_status = 'pendingReview'`, so two decisions sent at once cannot both succeed; when it matches no row, the service answers `404` or `409 SCREENING_ALREADY_DECIDED`. S1: `sort` and `status` are zod enums, `sort` only picks one of two fixed `ORDER BY` clauses, and LIKE wildcards in `search` are escaped so `%` matches nothing. S4: every query has `campaign_id = $n`, so A01 under another campaign is `404 APPLICATION_NOT_FOUND`. `Content-Disposition` is set by hand because `res.attachment()` drops the quotes the contract shows.
+
+Rejected: A contract change: none was needed (opening requests were added in T013). A client change: `client/src/services/applicationService.js` already calls these endpoints in the contract's shape. CSV formula escaping (`=`, `+`, `-`, `@`): not in the contract.
+
+By hand: Not recorded at the time; the owner reviews the commits before the pull request.
+
+Verified: `npm test` in `server/`: 21 files, 131 passed. Root `npm run lint` and `npm run format:check` clean. `git diff -- server/test docs/api` after the code commit: empty. The requests of `docs/api/03-review-files.md` sent in order to `npm start` on a fresh seed answered as the contract shows (list, A01 detail, note, three decisions, `409` on the second A01 decision, CSV with quoted file name).
+
+Limitations: `locked` is always `false` and `409 SCHEDULE_CONFIRMED` cannot happen until T055 stores the confirmation (`shortcut:` in `review.service.js`, row in `BACKEND.md` section 9). The seeded A01 `sop` and CV size differ from the values in the `03` detail example (seed of T044); the field names match.
