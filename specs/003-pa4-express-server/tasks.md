@@ -97,6 +97,8 @@ Order of work that follows from it: Hoàng starts with `020`–`030`, Nguyệt w
 - [ ] T041 Turns `server/test/security/auth-401.test.js` green (red since `2b5dc14`). Issue tokens with `signUserToken(user)` from `src/utils/jwt.js`. `POST /api/auth/login` (same `401` for wrong password and unknown e-mail, `exp` ≤ 24 h), `GET /api/auth/me`, `POST /api/auth/logout`, `GET`/`PATCH /api/me/profile` (a `role` field is ignored)
 - [ ] T042 Front end: `401` clears the session and opens sign-in with a message
 - [x] T043 C1 `GET /api/campaigns/current`; "open" means `opensOn <= APP_TODAY <= closesOn` (spec FR-19)
+- [x] T042 Front end: `401` clears the session and opens sign-in with a message
+- [ ] T043 C1 `GET /api/campaigns/current`; "open" means `opensOn <= APP_TODAY <= closesOn` (spec FR-19)
 - [ ] T044 `050` applications; C5 `POST /api/applications` — **R2**, **R3**, **S5** (PDF magic bytes, 5 MB, server-made name)
 - [ ] T045 C6 `GET /api/me/applications` — **S4** (own applications only)
 - [ ] T046 `GET /api/applications/{id}/cv` — owner, assigned interviewer, executive; served as `application/pdf` with `X-Content-Type-Options: nosniff`, never as HTML — **S4**, **S5**
@@ -107,8 +109,8 @@ Order of work that follows from it: Hoàng starts with `020`–`030`, Nguyệt w
 
 ## Phase 5 — Executive screens (Hoàng)
 
-- [ ] T050 `020`, `030` campaigns, departments, positions; C3 `GET`/`POST`/`PATCH /api/campaigns…`, `DELETE …/positions/{id}`, `POST …/publish` — **R1**
-- [ ] T051 `040` rooms, slots, assignments; C4 `PATCH …/interview-setup`
+- [x] T050 `020`, `030` campaigns, departments, positions; C3 `GET`/`POST`/`PATCH /api/campaigns…`, `DELETE …/positions/{id}`, `POST …/publish` — **R1**
+- [x] T051 `040` rooms, slots, assignments; C4 `PATCH …/interview-setup`
 - [x] T052 `POST …/close-applications`
 - [ ] T053 `060` notes and decisions; C7 list (search, filter, sort, pagination), detail, CSV, private note, screening decision — **R4**, **S1** (sort/filter field names from a list), **S4**
 - [ ] T054 `070` schedule; C8 generate, row edit, save, CSV — **R5**, **R6**. Generation is first-fit in the product owners' order (spec FR-18): applications by `submittedAt` then ID, earliest slot first, interviewers then rooms by stable ID, no backtracking; the conflict check covers applicant, interviewer and room

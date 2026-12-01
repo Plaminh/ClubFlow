@@ -50,6 +50,35 @@ export const positionParams = z.object({ campaignId: id, positionId: id });
 
 export const createCampaignBody = z.object({ ...campaignFields, ...interviewFields });
 
+// PATCH …/interview-setup. Room, interviewer and position ids, and whether the availability is on
+// the interview date, are checked against the database in campaign.service.js.
+const instant = z.iso.datetime({ offset: true, error: 'Must be a date and time with its offset.' });
+
+export const interviewSetupBody = z.object({
+  ...interviewFields,
+  roomIds: z.array(id).min(1, 'Select at least one room.').max(50),
+  assignments: z
+    .array(
+      z.object({
+        interviewerId: id,
+        positionIds: z.array(id).min(1, 'Select at least one position.').max(50),
+        availability: z
+          .array(
+            z
+              .object({ start: instant, end: instant })
+              .refine(
+                ({ start, end }) => Date.parse(start) < Date.parse(end),
+                'Start must be before end.',
+              ),
+          )
+          .min(1, 'Add when the interviewer is available.')
+          .max(50),
+      }),
+    )
+    .min(1, 'Assign at least one interviewer.')
+    .max(50),
+});
+
 export const updateCampaignBody = z.object({
   ...campaignFields,
   interviewDate: interviewFields.interviewDate.optional(),
