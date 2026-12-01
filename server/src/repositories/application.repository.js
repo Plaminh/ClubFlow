@@ -97,6 +97,27 @@ export async function findById(id, db) {
   return rows[0] ?? null;
 }
 
+// C6 (docs/api/02-public-applicant.md): only the Applicant's own summary fields. The full C5
+// selection above is not used here, so private notes, CV metadata and the student snapshot
+// cannot reach an Applicant through this query.
+const MY_APPLICATION_SELECT = `
+  SELECT a.id, a.campaign_id, c.name AS campaign_name, a.position_id, p.name AS position_name,
+         to_char(a.submitted_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD"T"HH24:MI:SS"+07:00"') AS submitted_at,
+         a.screening_status
+  FROM applications a
+  JOIN campaigns c ON c.id = a.campaign_id
+  JOIN positions p ON p.id = a.position_id AND p.campaign_id = a.campaign_id`;
+
+export async function listByApplicant(applicantId, campaignId, db = pool) {
+  const { rows } = await db.query(
+    `${MY_APPLICATION_SELECT}
+     WHERE a.applicant_id = $1 AND ($2::varchar IS NULL OR a.campaign_id = $2)
+     ORDER BY a.submitted_at, a.id`,
+    [applicantId, campaignId],
+  );
+  return rows;
+}
+
 export async function countByPosition(campaignId, db = pool) {
   const { rows } = await db.query(
     `SELECT position_id, count(*)::integer AS application_count
@@ -119,6 +140,22 @@ export async function positionHasApplications(campaignId, positionId, db) {
     [campaignId, positionId],
   );
   return rows.length > 0;
+}
+
+export function toMyApplicationDto(row) {
+  return {
+    id: row.id,
+    campaignId: row.campaign_id,
+    campaignName: row.campaign_name,
+    positionId: row.position_id,
+    positionName: row.position_name,
+    submittedAt: row.submitted_at,
+    screeningStatus: row.screening_status,
+    // shortcut: schedule confirmation (T055) and final results (T056) are not stored yet, so
+    // both stay null; join them here once those tables exist.
+    confirmedInterview: null,
+    result: null,
+  };
 }
 
 export function toApplicantDto(row) {

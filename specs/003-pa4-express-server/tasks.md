@@ -100,7 +100,7 @@ Order of work that follows from it: Hoàng starts with `020`–`030`, Nguyệt w
 - [x] T042 Front end: `401` clears the session and opens sign-in with a message
 - [ ] T043 C1 `GET /api/campaigns/current`; "open" means `opensOn <= APP_TODAY <= closesOn` (spec FR-19)
 - [x] T044 `050` applications; C5 `POST /api/applications` — **R2**, **R3**, **S5** (PDF magic bytes, 5 MB, server-made name)
-- [ ] T045 C6 `GET /api/me/applications` — **S4** (own applications only)
+- [x] T045 C6 `GET /api/me/applications` — **S4** (own applications only)
 - [ ] T046 `GET /api/applications/{id}/cv` — owner, assigned interviewer, executive; served as `application/pdf` with `X-Content-Type-Options: nosniff`, never as HTML — **S4**, **S5**
 - [ ] T047 C10 `GET /api/me/interviews`, `GET /api/interviews/{id}` — **S4**, no screening note
 - [ ] T048 `080` assessments; `POST /api/interviews/{id}/assessment` — **R8** (assigned interviewer, once, after confirmation)

@@ -6,6 +6,7 @@ import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { withTransaction } from '../db/transaction.js';
 import AppError from '../errors/AppError.js';
 import * as applications from '../repositories/application.repository.js';
+import * as campaigns from '../repositories/campaign.repository.js';
 
 const campaignNotFound = () =>
   new AppError(HTTP_STATUS.NOT_FOUND, 'CAMPAIGN_NOT_FOUND', 'Campaign not found.');
@@ -44,6 +45,16 @@ function fieldError(field, message) {
   return new AppError(HTTP_STATUS.BAD_REQUEST, 'VALIDATION_ERROR', 'Some fields are invalid.', {
     fieldErrors: { [field]: message },
   });
+}
+
+// C6: an Applicant lists only their own applications. The identity is the token owner; the
+// optional campaignId narrows the list and an unknown one is refused as an invalid query.
+export async function listMyApplications(applicantId, { campaignId } = {}) {
+  if (campaignId && !(await campaigns.findCampaign(campaignId))) {
+    throw new AppError(HTTP_STATUS.BAD_REQUEST, 'INVALID_QUERY', 'Unknown campaignId.');
+  }
+  const rows = await applications.listByApplicant(applicantId, campaignId ?? null);
+  return rows.map(applications.toMyApplicationDto);
 }
 
 export async function createApplication(applicantId, input, file) {
