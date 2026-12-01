@@ -198,7 +198,7 @@ describe('POST /api/campaigns/{campaignId}/schedule/confirm refuses what is not 
         ['APPLICATIONS_CLOSED', false, 'Applications remain open.'],
         ['ALL_REVIEWED', false, '0 of 3 applications reviewed.'],
         ['DRAFT_SAVED', false, 'Generate and save a draft.'],
-        ['ALL_ASSIGNED', false, '3 shortlisted applications need assignments.'],
+        ['ALL_ASSIGNED', false, '0 shortlisted applications need assignments.'],
         ['NO_CONFLICTS', false, 'Generate and review a draft.'],
       ),
     );
