@@ -21,12 +21,16 @@ To be written (T061).
 | `departments` | `id`, `name` (unique) | Positions belong to one department; a new position reuses the department with the same name. | `020-campaigns.sql` |
 | `campaigns` | `id`, `name`, `host_club`, `description`, `instructions`, `opens_on`, `closes_on`, `applications_closed_at`, `interview_date`, `interview_window_start`, `interview_window_end`, `slot_minutes` (15, 20 or 30), `status` (`draft`/`published`), `published_at` | Has many positions. A draft may miss its text fields and dates; a check constraint keeps a published row complete and in date order. | `020-campaigns.sql` |
 | `positions` | `id`, `campaign_id`, `department_id`, `name`, `quota`, `description`, `requirements`, `sort_order` | Belongs to a campaign (deleted with it) and a department. `quota`, `description` and `requirements` may be missing in a draft. | `030-positions.sql` |
+| `rooms` | `id`, `name` (unique) | Pre-existing rooms every campaign may select; no endpoint manages them. | `040-interview-setup.sql` |
+| `campaign_rooms` | `campaign_id`, `room_id` (together the key) | The rooms a campaign's interviews use (`roomIds`). Deleted with the campaign. | `040-interview-setup.sql` |
+| `interviewer_positions` | `interviewer_id`, `position_id` (together the key) | The positions an interviewer (a `users` row) may interview for. The campaign is the position's; deleted with the position. | `040-interview-setup.sql` |
+| `interviewer_slots` | `id`, `campaign_id`, `interviewer_id`, `starts_at`, `ends_at` (`starts_at < ends_at`) | When an interviewer is available on the campaign's interview date (`availability`). Deleted with the campaign. | `040-interview-setup.sql` |
 
 ## 5. Rules and checks
 
 | Rule | Where the server enforces it | Test that proves it |
 | --- | --- | --- |
-| R1 A campaign publishes only when it is complete | `server/src/services/campaign.service.js` (`publishCampaign`, `campaignErrors`, `positionErrors`); a published row is also kept complete by the check constraint in `server/migrations/020-campaigns.sql` | `server/test/integration/api/campaigns.test.js`: `R1 publishing a campaign with a required field missing returns 400 and it stays a draft`, `R1 publishing a campaign whose closing date is before its opening date returns 400 and it stays a draft`, `R1 publishing a campaign with a position with no quota returns 400 and it stays a draft`, `R1 publishing an already published campaign returns 409 CAMPAIGN_ALREADY_PUBLISHED`, `R1 publishing a campaign whose dates overlap the active one returns 409 ACTIVE_CAMPAIGN_CONFLICT` |
+| R1 A campaign publishes only when it is complete | `server/src/services/campaign.service.js` (`publishCampaign`, `campaignErrors`, `positionErrors`, and `coverageErrors` on the setup saved by `PATCH …/interview-setup`); a published row is also kept complete by the check constraint in `server/migrations/020-campaigns.sql` | `server/test/integration/api/campaigns.test.js`: `R1 publishing a campaign with a required field missing returns 400 and it stays a draft`, `R1 publishing a campaign whose closing date is before its opening date returns 400 and it stays a draft`, `R1 publishing a campaign with a position with no quota returns 400 and it stays a draft`, `R1 publishing an already published campaign returns 409 CAMPAIGN_ALREADY_PUBLISHED`, `R1 publishing a campaign whose dates overlap the active one returns 409 ACTIVE_CAMPAIGN_CONFLICT`, `R1 publishing a campaign with no rooms or interviewers returns 400 and it stays a draft`, `R1 publishing a campaign with a position no interviewer is available for returns 400 and it stays a draft`, `R1 publishing a complete campaign returns 200 and status published` |
 
 ### R1 check
 
@@ -134,6 +138,65 @@ Content-Type: application/json
 }
 ```
 
+A complete campaign publishes. On a fresh seed, after `POST /api/campaigns` with the contract's example body (which has `instructions`, dates in order and a quota), the interview setup is saved:
+
+```http
+PATCH /api/campaigns/cmp-2027-hk1/interview-setup HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "interviewDate": "2027-02-01",
+  "interviewWindow": { "start": "09:00", "end": "12:00" },
+  "slotMinutes": 30,
+  "roomIds": ["room-a201", "room-b105"],
+  "assignments": [
+    {
+      "interviewerId": "iv-giahuy",
+      "positionIds": ["pos-2027-content"],
+      "availability": [{ "start": "2027-02-01T09:00:00+07:00", "end": "2027-02-01T12:00:00+07:00" }]
+    }
+  ]
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "campaign": { "id": "cmp-2027-hk1", "status": "draft", … },
+  "interviewSetup": {
+    "assignments": [
+      { "interviewerId": "iv-giahuy", "interviewerName": "Gia Huy", "positionIds": ["pos-2027-content"], "positionNames": ["Content"], "availability": [{ "start": "2027-02-01T09:00:00+07:00", "end": "2027-02-01T12:00:00+07:00" }], "availabilityText": "09:00-12:00" }
+    ],
+    "roomIds": ["room-a201", "room-b105"],
+    "locked": false,
+    "lockReason": null,
+    …
+  },
+  …
+}
+```
+
+```http
+POST /api/campaigns/cmp-2027-hk1/publish HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "campaign": { "id": "cmp-2027-hk1", "status": "published", "publishedAt": "2026-11-30T17:55:43+07:00", … },
+  "phase": "before-open",
+  …
+}
+```
+
 ## 6. Uploads
 
 To be written (T061).
@@ -150,7 +213,8 @@ To be written (T061).
 
 | What | Why | Done by |
 | --- | --- | --- |
-| `POST /api/campaigns/{campaignId}/publish` never succeeds: it always reports `roomIds` and `assignments` (R1 "publish succeeds" has no test yet). | Rooms and interviewer assignments arrive with migration `040`. | T051 |
-| `GET /api/campaigns/{campaignId}` returns `applicationCount: 0`, an empty, unlocked `interviewSetup`, and `locked: false`; `DELETE …/positions/{positionId}` never answers `409 POSITION_HAS_APPLICATIONS`. | Applications arrive with migration `050`. | T044, then T050 |
+| `GET /api/campaigns/{campaignId}` returns `applicationCount: 0` and `locked: false`; `DELETE …/positions/{positionId}` never answers `409 POSITION_HAS_APPLICATIONS`. | Applications arrive with migration `050`. | T044, then T050 |
+| The interview setup never locks: `interviewSetup.locked` is always `false` (the contract's seeded `cmp-2026-hk1` shows `true`, `applicationExists`), and `PATCH …/interview-setup` never answers `409 INTERVIEW_SETUP_LOCKED`. Its test is written red when applications exist, in `server/test/integration/api/interview-setup.test.js`. | The lock comes at the first valid application, and applications arrive with migration `050`. | T044, then T051 |
+| `PATCH …/interview-setup` never answers `409 CAMPAIGN_CONFIRMED`. | The schedule and its confirmation do not exist yet. | T055 |
 | `409 CAMPAIGN_CONFIRMED` is never answered by `PATCH`/`DELETE` on a campaign. | The schedule and its confirmation do not exist yet. | T055 |
 | `POST /api/campaigns/{campaignId}/close-applications` never answers `409 CAMPAIGN_LOCKED`. | The schedule and its confirmation do not exist yet. | T055 |

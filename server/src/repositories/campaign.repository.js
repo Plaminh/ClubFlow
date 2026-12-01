@@ -14,6 +14,22 @@ const SELECT_CAMPAIGN = `
     to_char(published_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD"T"HH24:MI:SS"+07:00"')
       AS published_at
   FROM campaigns WHERE id = $1`;
+const SELECT_CURRENT_CAMPAIGN = `
+  SELECT id, name, host_club, description, instructions,
+    to_char(opens_on, 'YYYY-MM-DD') AS opens_on,
+    to_char(closes_on, 'YYYY-MM-DD') AS closes_on,
+    to_char(applications_closed_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD"T"HH24:MI:SS"+07:00"')
+      AS applications_closed_at,
+    to_char(interview_date, 'YYYY-MM-DD') AS interview_date,
+    to_char(interview_window_start, 'HH24:MI') AS interview_window_start,
+    to_char(interview_window_end, 'HH24:MI') AS interview_window_end,
+    slot_minutes, status,
+    to_char(published_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD"T"HH24:MI:SS"+07:00"')
+      AS published_at
+  FROM campaigns
+  WHERE status = 'published'
+  ORDER BY published_at DESC
+  LIMIT 1`;
 
 // Fixed queries per table: the table name never comes from a request.
 const IDS_STARTING_WITH = {
@@ -58,6 +74,11 @@ function campaignValues(campaign) {
 
 export async function findCampaign(id, db = pool) {
   const { rows } = await db.query(SELECT_CAMPAIGN, [id]);
+  return rows[0] ? toCampaign(rows[0]) : null;
+}
+
+export async function findCurrentPublishedCampaign(db = pool) {
+  const { rows } = await db.query(SELECT_CURRENT_CAMPAIGN);
   return rows[0] ? toCampaign(rows[0]) : null;
 }
 

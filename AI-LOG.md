@@ -48,6 +48,20 @@ Detailed AI usage for those tasks was not recorded at the time, so missing infor
 
 Future AI-assisted tasks will be recorded using the format below.
 
+## 2026-11-29 — T043 current public campaign
+
+Tool: OpenCode
+
+Asked for: Implement and test the public `GET /api/campaigns/current` endpoint using the inclusive `APP_TODAY` date rule.
+
+Kept: The existing API contract, campaign service/repository patterns, and `env.appToday` as the business-date source.
+
+Changed: Added the public static route, published-campaign lookup with date-derived phase, contract-shaped response, and real-HTTP integration tests.
+
+Rejected: Changes to the API contract, unrelated campaign management behavior, and implementation of T044–T049.
+
+By hand: The team reviews the implementation, tests, and diff before accepting or committing the work.
+
 ---
 
 ## 2026-10-11 — PA#5 documentation
@@ -1646,6 +1660,33 @@ Verified: `npm test` in `server/`: 53 passed, 1 todo, 5 failed, the same 5 inten
 
 ---
 
+## 2026-11-28 — PA#4 T041 — Authentication and profile API
+
+Tool: OpenCode (GPT-6 Luna Fast).
+
+Asked for: Implement T041 authentication, current-user, logout and own-profile endpoints with Supertest integration coverage, without changing the contract, T040 files, or protected 401 tests.
+
+Kept: Existing API contract, `authenticate`, `validate()`, `signUserToken(user)`, user migration/seed, stateless logout semantics, and `server/test/security/auth-401.test.js` unchanged.
+
+Changed: Added auth/profile routes, controllers, service and repository operations, Zod request validation, integration tests for successful and invalid login/profile/auth flows, and mounted the routers in `routes/index.js`. Ran Prettier on the three reported files. No API contract or T040 file changed.
+
+Rejected: Adding token revocation, accepting email as a login name, accepting client-selected roles, or persisting undocumented profile fields.
+
+By hand: Not recorded at the time; the team must review and understand the implementation before accepting it.
+
+Verified: `npm run format:check`, `npm run lint`, `git diff --check`,
+server validator middleware unit tests (6/6), root `npm test`
+(client 287/287; mock 17/17), and full server test suite
+(13 files passed; 55/55 tests passed) passed with PostgreSQL
+available. This includes T040 users migration/seed (3/3),
+T041 auth/profile integration (8/8), and protected endpoint
+token checks (5/5). The ECONNREFUSED message in errors.test.js
+was intentionally simulated; that test passed.
+
+Limitations: Re-run auth integration tests, `auth-401.test.js`, and full `server` tests with PostgreSQL available. T041 is not marked complete in `tasks.md` until its required tests pass.
+
+---
+
 ## 2026-11-29 — PA#4 T042 — Client session expiry on HTTP 401
 
 Tool: OpenCode (GPT-6 Luna Fast).
@@ -1683,3 +1724,20 @@ By hand: Not yet; the team reviews the hand computation of the draft (in the rev
 Verified: `node tools/validate-api-docs.mjs` passes (9 files, 37 endpoints, 75 request examples); every JSON answer body in the three files parses with `…` treated as the checker treats it; root `npm run format:check` and `npm run lint` clean. Not done: `contract-check` against the server, because the endpoints of these files do not exist yet.
 
 Follow-up (same day): the reviewer asked for a refused second decision on A01 in 03 (R4). Kept: `cec0a5c`, which adds the `409 SCREENING_ALREADY_DECIDED` example with the PA#3 mock's error text ("Screening has already been decided."); A01 stays shortlisted in the CSV example after it. Verified: `node tools/validate-api-docs.mjs` passes (76 request examples); root `npm run lint` and `npm run format:check` clean.
+## 2026-11-30 - PA#4 T051 (issue #14) and T050 PR 2 (issue #13) - Rooms, interviewer slots and assignments; C4 interview setup
+
+Tool: Claude Code (Sonnet 5.5, subagent).
+
+Asked for: Implement issue #14 (migration `040`, `PATCH /api/campaigns/{campaignId}/interview-setup`) and the second half of issue #13: `GET /api/campaigns/{id}` returns the saved interview setup, R1 publish checks the saved setup instead of always refusing, and the `it.todo` "R1 publishing a complete campaign returns 200" becomes a real test. Tests committed red before the code, no contract change unless needed, local commits only.
+
+Kept: `1d2cc31` (migration `040-interview-setup.sql`: `rooms`, `campaign_rooms`, `interviewer_positions`, `interviewer_slots`; seed module `040-interview-setup.js` with rooms A-201 and B-105, `int-content` for Content and `int-comms` for Communications, both available 09:00-12:00 on 2026-12-02), `d302dd6` (red tests: `server/test/integration/api/interview-setup.test.js` and three R1 tests in `campaigns.test.js`; 6 failed, 5 with `404` because the route did not exist and one because the seeded setup came back empty), `24f44ff` (validator `interviewSetupBody`, controller, route, `interview-setup.repository.js`, and in `campaign.service.js` `setupOf`, `setupErrors`, `coverageErrors`, `updateInterviewSetup`; publish now reports `roomIds` only when no room is saved and `assignments` only when a position has no interviewer available on the interview date).
+
+Changed: Shape checks (date, window, 15/20/30, non-empty lists, start before end) stay in zod; checks that need the campaign or the database (interview date after `closesOn`, at least one slot fits the window, rooms and interviewers exist, positions belong to this campaign, nothing selected twice, availability on the interview date) are in the service, keyed by nested paths such as `roomIds.1` and `assignments.0.positionIds.1`. The availability error is keyed `assignments.<i>.availability` (not per interval) because C3's `InterviewSetupCard` shows errors under that key. On a published campaign a new interview date is checked against the active campaign, as a published `PATCH /api/campaigns/{id}` already does. The first draft read the setup with `Promise.all` on the transaction's client; pg warned that a client runs one query at a time, so the reads are sequential. Assignments and interviewers are listed by interviewer name, which gives the contract's order (Gia Huy, Linh Tran).
+
+Rejected: A contract change: none was needed. After review: a first version also refused a setup on a published campaign that left a position without an interviewer (`fix` commit `540fb38` removed it, because contract 07 does not state that rule and R1 is about publishing), and an `it.todo` for `409 INTERVIEW_SETUP_LOCKED` (removed in `ef880f7`, because the rubric allows no `todo`). Saving the setup in `POST /api/campaigns`: the contract configures it through the setup endpoint. A client change: `campaignService.saveDraft`/`publish` already call the endpoint in the contract's shape, so C3 needed none.
+
+By hand: Not recorded at the time; the team reviews the commits before pushing.
+
+Not done (`shortcut:` in `campaign.service.js`, rows in `BACKEND.md` section 9): the setup never locks and `409 INTERVIEW_SETUP_LOCKED` cannot happen until applications exist (migration `050`, T044); its test is written red then. `409 CAMPAIGN_CONFIRMED` waits for T055.
+
+Verified: `npm test` in `server/`: 63 passed, 0 todo, 5 failed, the same 5 intentional `auth-401.test.js` tests (waiting for T041). The seed test gives the same state on an empty and a seeded database with `040`. The opening requests of `docs/api/07-campaign-management.md` run in order through the app on a fresh seed: create `201`, setup `200`, publish `200` with `phase: before-open`, published edit `200`. Root `npm run lint` and `npm run format:check` clean. `git diff -- server/test docs/api` after the code commit: empty. Not done: the C3 browser walk, because sign-in (T041) does not exist on the server yet.

@@ -6,6 +6,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import {
   campaignParams,
   createCampaignBody,
+  interviewSetupBody,
   positionParams,
   updateCampaignBody,
 } from '../validators/campaign.validators.js';
@@ -16,6 +17,7 @@ const executive = [authenticate, requireRole('executive')];
 
 const router = Router();
 
+router.get('/current', asyncHandler(controller.getCurrentPublicCampaign));
 router.post(
   '/',
   executive,
@@ -33,6 +35,12 @@ router.patch(
   executive,
   validate({ params: campaignParams, body: updateCampaignBody }),
   asyncHandler(controller.updateCampaign),
+);
+router.patch(
+  '/:campaignId/interview-setup',
+  executive,
+  validate({ params: campaignParams, body: interviewSetupBody }),
+  asyncHandler(controller.updateInterviewSetup),
 );
 router.post(
   '/:campaignId/publish',
