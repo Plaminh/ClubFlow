@@ -25,12 +25,19 @@ To be written (T061).
 | `campaign_rooms` | `campaign_id`, `room_id` (together the key) | The rooms a campaign's interviews use (`roomIds`). Deleted with the campaign. | `040-interview-setup.sql` |
 | `interviewer_positions` | `interviewer_id`, `position_id` (together the key) | The positions an interviewer (a `users` row) may interview for. The campaign is the position's; deleted with the position. | `040-interview-setup.sql` |
 | `interviewer_slots` | `id`, `campaign_id`, `interviewer_id`, `starts_at`, `ends_at` (`starts_at < ends_at`) | When an interviewer is available on the campaign's interview date (`availability`). Deleted with the campaign. | `040-interview-setup.sql` |
+| `applications` | `id`, `campaign_id`, `applicant_id`, `position_id`, `submitted_at`, student name/ID/year and applicant email/faculty/SOP snapshots, CV storage metadata, `screening_status`, `private_note` | Unique per campaign, applicant and position. Position references are preserved; interview setup locks when one exists. | `050-applications.sql` |
+| `application_slots` | `application_id`, `slot_id` | Availability slots selected at application time; one row per selected campaign slot. | `050-applications.sql` |
+
+The seed gives A01 the Executive-only private note `Internal screening note: strong writing sample; ask about weekly availability.`
 
 ## 5. Rules and checks
 
 | Rule | Where the server enforces it | Test that proves it |
 | --- | --- | --- |
 | R1 A campaign publishes only when it is complete | `server/src/services/campaign.service.js` (`publishCampaign`, `campaignErrors`, `positionErrors`, and `coverageErrors` on the setup saved by `PATCH …/interview-setup`); a published row is also kept complete by the check constraint in `server/migrations/020-campaigns.sql` | `server/test/integration/api/campaigns.test.js`: `R1 publishing a campaign with a required field missing returns 400 and it stays a draft`, `R1 publishing a campaign whose closing date is before its opening date returns 400 and it stays a draft`, `R1 publishing a campaign with a position with no quota returns 400 and it stays a draft`, `R1 publishing an already published campaign returns 409 CAMPAIGN_ALREADY_PUBLISHED`, `R1 publishing a campaign whose dates overlap the active one returns 409 ACTIVE_CAMPAIGN_CONFLICT`, `R1 publishing a campaign with no rooms or interviewers returns 400 and it stays a draft`, `R1 publishing a campaign with a position no interviewer is available for returns 400 and it stays a draft`, `R1 publishing a complete campaign returns 200 and status published` |
+| R2 Submission needs a published campaign that is accepting applications | `server/src/services/application.service.js` (`campaignIsAccepting`) | `server/test/integration/api/applications.test.js`: `R2 accepts an active published campaign and returns the Applicant-safe application DTO`, `R2 refuses an early-closed campaign`, `R2 refuses a draft campaign` |
+| R3 Applicant/campaign/position is unique | Application service check under a campaign row lock and the unique constraint in `050-applications.sql` | `server/test/integration/api/applications.test.js`: `R3 refuses a second application for the same applicant, campaign, and position`, `creates independent applications for two positions of the same applicant`; `server/test/db/applications-seed.test.js`: `R3 the database rejects a direct duplicate applicant, campaign and position` |
+| S5 CV must be a PDF of at most 5 MiB and use a server-made storage name | `server/src/middleware/applicationUpload.middleware.js`, `server/src/validators/application.validators.js`, and `server/src/services/application.service.js` | `server/test/integration/api/applications.test.js`: `S5 rejects bytes without the PDF signature even when the MIME type claims PDF`, `S5 enforces the 5 MiB upload limit`, `S5 requires exactly one CV file` |
 
 ### R1 check
 
@@ -199,7 +206,7 @@ Content-Type: application/json
 
 ## 6. Uploads
 
-To be written (T061).
+`POST /api/applications` accepts one `cv` part. Multer enforces a 5 MiB limit, then the request validator checks the actual first five bytes are `%PDF-` (the browser MIME type is not trusted). The server writes the bytes under a UUID-generated `.pdf` name in `UPLOAD_DIR`; the original display filename is kept separately in the application record. The applicant response contains only the display filename and byte count, not the storage path.
 
 ## 7. Sign-in
 
@@ -213,8 +220,5 @@ To be written (T061).
 
 | What | Why | Done by |
 | --- | --- | --- |
-| `GET /api/campaigns/{campaignId}` returns `applicationCount: 0` and `locked: false`; `DELETE …/positions/{positionId}` never answers `409 POSITION_HAS_APPLICATIONS`. | Applications arrive with migration `050`. | T044, then T050 |
-| The interview setup never locks: `interviewSetup.locked` is always `false` (the contract's seeded `cmp-2026-hk1` shows `true`, `applicationExists`), and `PATCH …/interview-setup` never answers `409 INTERVIEW_SETUP_LOCKED`. Its test is written red when applications exist, in `server/test/integration/api/interview-setup.test.js`. | The lock comes at the first valid application, and applications arrive with migration `050`. | T044, then T051 |
-| `PATCH …/interview-setup` never answers `409 CAMPAIGN_CONFIRMED`. | The schedule and its confirmation do not exist yet. | T055 |
 | `409 CAMPAIGN_CONFIRMED` is never answered by `PATCH`/`DELETE` on a campaign. | The schedule and its confirmation do not exist yet. | T055 |
 | `POST /api/campaigns/{campaignId}/close-applications` never answers `409 CAMPAIGN_LOCKED`. | The schedule and its confirmation do not exist yet. | T055 |

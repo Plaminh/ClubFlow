@@ -1738,6 +1738,26 @@ Rejected: A contract change: none was needed. After review: a first version also
 
 By hand: Not recorded at the time; the team reviews the commits before pushing.
 
-Not done (`shortcut:` in `campaign.service.js`, rows in `BACKEND.md` section 9): the setup never locks and `409 INTERVIEW_SETUP_LOCKED` cannot happen until applications exist (migration `050`, T044); its test is written red then. `409 CAMPAIGN_CONFIRMED` waits for T055.
+Not done at that time (`shortcut:` in `campaign.service.js`, rows in `BACKEND.md` section 9): the setup never locked and `409 INTERVIEW_SETUP_LOCKED` could not happen until applications existed (migration `050`, T044); its test was written red then. Integrated later with T044 during the `feature/pa4` rebase: the setup now locks after the first application and `PATCH …/interview-setup` returns `409 INTERVIEW_SETUP_LOCKED`. `409 CAMPAIGN_CONFIRMED` waits for T055.
 
 Verified: `npm test` in `server/`: 63 passed, 0 todo, 5 failed, the same 5 intentional `auth-401.test.js` tests (waiting for T041). The seed test gives the same state on an empty and a seeded database with `040`. The opening requests of `docs/api/07-campaign-management.md` run in order through the app on a fresh seed: create `201`, setup `200`, publish `200` with `phase: before-open`, published edit `200`. Root `npm run lint` and `npm run format:check` clean. `git diff -- server/test docs/api` after the code commit: empty. Not done: the C3 browser walk, because sign-in (T041) does not exist on the server yet.
+
+---
+
+## 2026-11-30 — PA#4 T044 — Applications / Apply
+
+Tool: OpenCode (GPT-6 Luna Fast).
+
+Asked for: Implement T044 on the stacked T041 branch without changing T041, T043, API contracts, or unrelated features.
+
+Kept: Existing Express/PostgreSQL layers, multipart handling patterns, real-HTTP test helpers, T040/T050 seed dependencies, and T051's expected `applicationExists` lock reason.
+
+Changed: Added migration `050-applications.sql`, A01–A03 seed data, applicant-only multipart submission with field/position/slot rules, R2/R3/S5 checks, generated disk names, campaign application counts, setup locking, position-delete protection, independent-application, database-uniqueness, draft-campaign and CV-file tests, and T044 documentation/task tracking including the T051 write-side lock integration.
+
+Rejected: Trusting MIME type or browser filename for PDF validation, storing client-provided paths, and importing unmerged T051 implementation work.
+
+By hand: Not recorded at the time; team review remains required before acceptance.
+
+Verified: Focused T044/T051 tests (applications, applications seed, interview setup and campaigns) passed (31/31); full server suite passed (19 files, 100 passed, 0 todo); root `npm run lint`, `npm run format:check`, and `git diff --check` passed. The simulated `ECONNREFUSED` in `errors.test.js` is expected by that passing test.
+
+Limitations: The rebase onto `feature/pa4` integrated T051's merged interview-setup code with T044: campaign reads report `applicationExists` and `PATCH …/interview-setup` returns `409 INTERVIEW_SETUP_LOCKED` after the campaign row lock. No commit or push was made.

@@ -2,6 +2,7 @@ import { env } from '../config/env.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { withTransaction } from '../db/transaction.js';
 import AppError from '../errors/AppError.js';
+import * as applications from '../repositories/application.repository.js';
 import * as campaigns from '../repositories/campaign.repository.js';
 import * as setups from '../repositories/interview-setup.repository.js';
 
@@ -81,6 +82,7 @@ async function setupOf(campaignId, db) {
   const roomIds = await setups.findRoomIds(campaignId, db);
   const interviewerPositions = await setups.findInterviewerPositions(campaignId, db);
   const slots = await setups.findInterviewerSlots(campaignId, db);
+  const hasApplications = await applications.campaignHasApplications(campaignId, db);
   const assignments = interviewers
     .map(({ id, name }) => {
       const own = interviewerPositions.filter((row) => row.interviewerId === id);
@@ -104,20 +106,22 @@ async function setupOf(campaignId, db) {
     rooms,
     assignments,
     roomIds,
-    // shortcut: applications (migration 050, T044) do not exist yet, so the setup never locks;
-    // lock it with lockReason 'applicationExists' at the first valid application then.
-    locked: false,
-    lockReason: null,
+    // The first valid application locks the campaign's interview configuration (R3).
+    locked: hasApplications,
+    lockReason: hasApplications ? 'applicationExists' : null,
   };
 }
 
 async function viewOf(campaign, db) {
   const positions = await campaigns.findPositions(campaign.id, db);
+  const applicationCounts = await applications.countByPosition(campaign.id, db);
   return {
     campaign,
     phase: phaseOf(campaign),
-    // shortcut: applications (migration 050, T044) do not exist yet, so every count is 0; count them then.
-    positions: positions.map((position) => ({ ...position, applicationCount: 0 })),
+    positions: positions.map((position) => ({
+      ...position,
+      applicationCount: applicationCounts.get(position.id) ?? 0,
+    })),
     slots: slotsOf(campaign),
     interviewSetup: await setupOf(campaign.id, db),
     // shortcut: schedule confirmation (T055) is not stored yet, so no campaign is locked.
@@ -366,8 +370,13 @@ export function updateCampaign(id, { positions: positionInputs = [], ...fields }
 export function deletePosition(campaignId, positionId) {
   return withTransaction(async (db) => {
     const campaign = await lockedCampaign(campaignId, db);
-    // shortcut: applications (migration 050, T044) do not exist yet, so 409
-    // POSITION_HAS_APPLICATIONS cannot happen; refuse a linked position here once they do.
+    if (await applications.positionHasApplications(campaignId, positionId, db)) {
+      throw new AppError(
+        HTTP_STATUS.CONFLICT,
+        'POSITION_HAS_APPLICATIONS',
+        'This position has applications and cannot be deleted.',
+      );
+    }
     if (!(await campaigns.deletePosition(campaignId, positionId, db))) {
       throw new AppError(HTTP_STATUS.NOT_FOUND, 'POSITION_NOT_FOUND', 'Position not found.');
     }
@@ -379,8 +388,15 @@ export function deletePosition(campaignId, positionId) {
 export function updateInterviewSetup(id, setup) {
   return withTransaction(async (db) => {
     const current = await lockedCampaign(id, db);
-    // shortcut: applications (migration 050, T044) do not exist yet, so 409
-    // INTERVIEW_SETUP_LOCKED cannot happen; refuse here once the campaign has a valid application.
+    // R3: the first valid application locks the interview configuration. The campaign row is
+    // already locked FOR UPDATE, so this check cannot race with a submission.
+    if (await applications.campaignHasApplications(id, db)) {
+      throw new AppError(
+        HTTP_STATUS.CONFLICT,
+        'INTERVIEW_SETUP_LOCKED',
+        'The interview setup is locked after the first application.',
+      );
+    }
     const positions = await campaigns.findPositions(id, db);
     const rooms = await setups.findRooms(db);
     const interviewers = await setups.findInterviewers(db);
