@@ -56,7 +56,15 @@ function SchedulingWorkspace({ initial, campaign, actions }) {
         setMessage({ tone: 'success', ...success });
       }
     } else if (result.error) {
-      setMessage({ tone: 'error', title: 'Chưa thực hiện được', text: result.error.message });
+      // A refused confirmation (409 SCHEDULE_NOT_READY, R7) names every condition not yet met.
+      const unmet = (result.error.details?.conditions ?? [])
+        .filter((condition) => !condition.met)
+        .map((condition) => condition.detail);
+      setMessage({
+        tone: 'error',
+        title: 'Chưa thực hiện được',
+        text: [result.error.message, ...unmet].join(' '),
+      });
     }
     return result;
   }
