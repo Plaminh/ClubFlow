@@ -48,6 +48,20 @@ Detailed AI usage for those tasks was not recorded at the time, so missing infor
 
 Future AI-assisted tasks will be recorded using the format below.
 
+## 2026-11-29 — T043 current public campaign
+
+Tool: OpenCode
+
+Asked for: Implement and test the public `GET /api/campaigns/current` endpoint using the inclusive `APP_TODAY` date rule.
+
+Kept: The existing API contract, campaign service/repository patterns, and `env.appToday` as the business-date source.
+
+Changed: Added the public static route, published-campaign lookup with date-derived phase, contract-shaped response, and real-HTTP integration tests.
+
+Rejected: Changes to the API contract, unrelated campaign management behavior, and implementation of T044–T049.
+
+By hand: The team reviews the implementation, tests, and diff before accepting or committing the work.
+
 ---
 
 ## 2026-10-11 — PA#5 documentation

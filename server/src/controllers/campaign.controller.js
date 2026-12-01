@@ -1,6 +1,11 @@
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import * as campaignService from '../services/campaign.service.js';
 
+export async function getCurrentPublicCampaign(req, res) {
+  const view = await campaignService.getCurrentPublicCampaign();
+  res.status(HTTP_STATUS.OK).json(view);
+}
+
 export async function getCampaign(req, res) {
   const view = await campaignService.getCampaign(req.validated.params.campaignId);
   res.status(HTTP_STATUS.OK).json(view);

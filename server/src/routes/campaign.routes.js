@@ -17,6 +17,7 @@ const executive = [authenticate, requireRole('executive')];
 
 const router = Router();
 
+router.get('/current', asyncHandler(controller.getCurrentPublicCampaign));
 router.post(
   '/',
   executive,
