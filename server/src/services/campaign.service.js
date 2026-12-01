@@ -5,6 +5,7 @@ import AppError from '../errors/AppError.js';
 import * as applications from '../repositories/application.repository.js';
 import * as campaigns from '../repositories/campaign.repository.js';
 import * as setups from '../repositories/interview-setup.repository.js';
+import * as schedules from '../repositories/schedule.repository.js';
 
 // docs/api/07-campaign-management.md (C3). "Today" is env.appToday, never the machine clock.
 
@@ -83,6 +84,7 @@ export async function setupOf(campaignId, db) {
   const interviewerPositions = await setups.findInterviewerPositions(campaignId, db);
   const slots = await setups.findInterviewerSlots(campaignId, db);
   const hasApplications = await applications.campaignHasApplications(campaignId, db);
+  const confirmed = await schedules.isConfirmed(campaignId, db);
   const assignments = interviewers
     .map(({ id, name }) => {
       const own = interviewerPositions.filter((row) => row.interviewerId === id);
@@ -106,13 +108,15 @@ export async function setupOf(campaignId, db) {
     rooms,
     assignments,
     roomIds,
-    // The first valid application locks the campaign's interview configuration (R3).
-    locked: hasApplications,
-    lockReason: hasApplications ? 'applicationExists' : null,
+    // The first valid application locks the campaign's interview configuration (R3); the
+    // confirmed schedule locks the whole campaign (R7) and is the reason that is shown.
+    locked: hasApplications || confirmed,
+    lockReason: confirmed ? 'scheduleConfirmed' : hasApplications ? 'applicationExists' : null,
   };
 }
 
 async function viewOf(campaign, db) {
+  const confirmed = await schedules.isConfirmed(campaign.id, db);
   const positions = await campaigns.findPositions(campaign.id, db);
   const applicationCounts = await applications.countByPosition(campaign.id, db);
   return {
@@ -124,9 +128,8 @@ async function viewOf(campaign, db) {
     })),
     slots: slotsOf(campaign),
     interviewSetup: await setupOf(campaign.id, db),
-    // shortcut: schedule confirmation (T055) is not stored yet, so no campaign is locked.
-    locked: false,
-    lockReason: null,
+    locked: confirmed,
+    lockReason: confirmed ? 'scheduleConfirmed' : null,
   };
 }
 
@@ -302,9 +305,16 @@ async function savePositions(campaignId, positions, db) {
 
 async function lockedCampaign(id, db) {
   if (!(await campaigns.lockCampaign(id, db))) throw campaignNotFound();
-  // shortcut: schedule confirmation (T055) is not stored yet, so 409 CAMPAIGN_CONFIRMED cannot
-  // happen; refuse it here once it is.
   return campaigns.findCampaign(id, db);
+}
+
+// R7: the three Executive edits are refused once the schedule is confirmed, before any other lock.
+async function editableCampaign(id, db) {
+  const campaign = await lockedCampaign(id, db);
+  if (await schedules.isConfirmed(id, db)) {
+    throw new AppError(HTTP_STATUS.CONFLICT, 'CAMPAIGN_CONFIRMED', 'Campaign is confirmed.');
+  }
+  return campaign;
 }
 
 export async function getCampaign(id) {
@@ -325,7 +335,7 @@ export function createCampaign({ positions = [], ...fields }) {
 
 export function updateCampaign(id, { positions: positionInputs = [], ...fields }) {
   return withTransaction(async (db) => {
-    const current = await lockedCampaign(id, db);
+    const current = await editableCampaign(id, db);
     const published = current.status === 'published';
     const existing = await campaigns.findPositions(id, db);
     const errors = {};
@@ -369,7 +379,7 @@ export function updateCampaign(id, { positions: positionInputs = [], ...fields }
 
 export function deletePosition(campaignId, positionId) {
   return withTransaction(async (db) => {
-    const campaign = await lockedCampaign(campaignId, db);
+    const campaign = await editableCampaign(campaignId, db);
     if (await applications.positionHasApplications(campaignId, positionId, db)) {
       throw new AppError(
         HTTP_STATUS.CONFLICT,
@@ -387,7 +397,7 @@ export function deletePosition(campaignId, positionId) {
 // C4: saves the interview date, window and slot length with the rooms, assignments and availability.
 export function updateInterviewSetup(id, setup) {
   return withTransaction(async (db) => {
-    const current = await lockedCampaign(id, db);
+    const current = await editableCampaign(id, db);
     // R3: the first valid application locks the interview configuration. The campaign row is
     // already locked FOR UPDATE, so this check cannot race with a submission.
     if (await applications.campaignHasApplications(id, db)) {
@@ -450,8 +460,13 @@ export function publishCampaign(id) {
 export function closeApplications(id) {
   return withTransaction(async (db) => {
     const campaign = await lockedCampaign(id, db);
-    // shortcut: schedule confirmation (T055) is not stored yet, so 409 CAMPAIGN_LOCKED cannot
-    // happen; refuse it here, before the phase check, once it is.
+    if (await schedules.isConfirmed(id, db)) {
+      throw new AppError(
+        HTTP_STATUS.CONFLICT,
+        'CAMPAIGN_LOCKED',
+        'The confirmed campaign is locked.',
+      );
+    }
     if (phaseOf(campaign) !== 'open') {
       throw new AppError(
         HTTP_STATUS.CONFLICT,

@@ -10,7 +10,7 @@ import {
   rowParams,
 } from '../validators/schedule.validators.js';
 
-// docs/api/04-scheduling.md (C8), mounted at /campaigns. Executive only.
+// docs/api/04-scheduling.md (C8, C9), mounted at /campaigns. Executive only.
 const executive = [authenticate, requireRole('executive')];
 
 const router = Router();
@@ -44,6 +44,12 @@ router.post(
   executive,
   validate({ params: campaignParams }),
   asyncHandler(controller.saveDraft),
+);
+router.post(
+  '/:campaignId/schedule/confirm',
+  executive,
+  validate({ params: campaignParams }),
+  asyncHandler(controller.confirmSchedule),
 );
 
 export default router;

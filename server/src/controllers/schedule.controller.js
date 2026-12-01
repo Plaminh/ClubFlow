@@ -26,6 +26,12 @@ export async function saveDraft(req, res) {
   res.status(HTTP_STATUS.OK).json(await scheduleService.saveDraft(req.validated.params.campaignId));
 }
 
+export async function confirmSchedule(req, res) {
+  res
+    .status(HTTP_STATUS.OK)
+    .json(await scheduleService.confirmSchedule(req.validated.params.campaignId));
+}
+
 export async function exportScheduleCsv(req, res) {
   const csv = await scheduleService.exportScheduleCsv(req.validated.params.campaignId);
   // Written by hand: res.attachment() drops the quotes the contract shows.
