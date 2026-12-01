@@ -37,7 +37,9 @@ The seed gives A01 the Executive-only private note `Internal screening note: str
 | R1 A campaign publishes only when it is complete | `server/src/services/campaign.service.js` (`publishCampaign`, `campaignErrors`, `positionErrors`, and `coverageErrors` on the setup saved by `PATCH …/interview-setup`); a published row is also kept complete by the check constraint in `server/migrations/020-campaigns.sql` | `server/test/integration/api/campaigns.test.js`: `R1 publishing a campaign with a required field missing returns 400 and it stays a draft`, `R1 publishing a campaign whose closing date is before its opening date returns 400 and it stays a draft`, `R1 publishing a campaign with a position with no quota returns 400 and it stays a draft`, `R1 publishing an already published campaign returns 409 CAMPAIGN_ALREADY_PUBLISHED`, `R1 publishing a campaign whose dates overlap the active one returns 409 ACTIVE_CAMPAIGN_CONFLICT`, `R1 publishing a campaign with no rooms or interviewers returns 400 and it stays a draft`, `R1 publishing a campaign with a position no interviewer is available for returns 400 and it stays a draft`, `R1 publishing a complete campaign returns 200 and status published` |
 | R2 Submission needs a published campaign that is accepting applications | `server/src/services/application.service.js` (`campaignIsAccepting`) | `server/test/integration/api/applications.test.js`: `R2 accepts an active published campaign and returns the Applicant-safe application DTO`, `R2 refuses an early-closed campaign`, `R2 refuses a draft campaign` |
 | R3 Applicant/campaign/position is unique | Application service check under a campaign row lock and the unique constraint in `050-applications.sql` | `server/test/integration/api/applications.test.js`: `R3 refuses a second application for the same applicant, campaign, and position`, `creates independent applications for two positions of the same applicant`; `server/test/db/applications-seed.test.js`: `R3 the database rejects a direct duplicate applicant, campaign and position` |
-| S4 An Applicant sees only their own applications; private notes and submission details stay hidden | `server/src/routes/applicant.routes.js`, `server/src/services/application.service.js`, and `server/src/repositories/application.repository.js` (`listByApplicant`, `toMyApplicationDto`) | `server/test/integration/api/my-applications.test.js`: `S4 lists only the authenticated applicant applications in contract order`, `S4 hides another applicant's applications`, `S4 never exposes the seeded private screening note or private snapshot fields` |
+| R4 A decision changes one application, once | `server/src/repositories/review.repository.js` (`recordDecision`: one `UPDATE … WHERE id = $1 AND campaign_id = $2 AND screening_status = 'pendingReview'`, so a decision is never replaced, even by two requests at once) and `server/src/services/review.service.js` (`recordScreeningDecision`: `409 SCREENING_ALREADY_DECIDED`); the note is a column of its own application row | `server/test/integration/api/review.test.js`: `R4 shortlisting A01 changes only A01 and leaves A02 pending review`, `R4 rejecting A02 leaves A01 as it was`, `R4 a second decision on A01 returns 409 SCREENING_ALREADY_DECIDED and A01 stays shortlisted`, `R4 the internal note stays with the application it was written on`, `R4 a decision other than shortlisted or rejected returns 400 and A01 stays pending` |
+| S1 Search, filter and sort never build SQL from request text (Executive review, C7) | `server/src/validators/review.validators.js` (`sort` and `status` are closed lists: anything else is `400 INVALID_QUERY`) and `server/src/repositories/review.repository.js` (values only in `$1`–`$6` placeholders; `sort` only picks one of two fixed `ORDER BY` clauses; LIKE wildcards in `search` are escaped) | `server/test/integration/api/review.test.js`: `S1 sort by an unknown field returns 400`, `S1 an injection string in search returns no extra rows`, `S1 an injection string in a filter returns no extra rows` |
+| S4 An Applicant sees only their own applications; private notes and submission details stay hidden. Executive review endpoints answer only for the campaign in the path, and only to the Executive | `server/src/routes/applicant.routes.js`, `server/src/services/application.service.js`, and `server/src/repositories/application.repository.js` (`listByApplicant`, `toMyApplicationDto`); `server/src/routes/review.routes.js` (`requireRole('executive')`) and `server/src/repositories/review.repository.js` (every query has `campaign_id = $n`) | `server/test/integration/api/my-applications.test.js`: `S4 lists only the authenticated applicant applications in contract order`, `S4 hides another applicant's applications`, `S4 never exposes the seeded private screening note or private snapshot fields`; `server/test/integration/api/review.test.js`: `S4 an application of another campaign returns 404 and nothing changes`, `S4 an unknown application returns 404 APPLICATION_NOT_FOUND`, `S4 applicants and interviewers get 403 and never the note on A01`, `S4 without a token every review endpoint returns 401` |
 | S5 CV must be a PDF of at most 5 MiB and use a server-made storage name | `server/src/middleware/applicationUpload.middleware.js`, `server/src/validators/application.validators.js`, and `server/src/services/application.service.js` | `server/test/integration/api/applications.test.js`: `S5 rejects bytes without the PDF signature even when the MIME type claims PDF`, `S5 enforces the 5 MiB upload limit`, `S5 requires exactly one CV file` |
 
 ### R1 check
@@ -205,6 +207,89 @@ Content-Type: application/json
 }
 ```
 
+### R4 check
+
+On a fresh seed, where A01, A02 and A03 are pending review and A01 has the seeded note. Shortlisting A01 changes only A01:
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A01/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{ "id": "A01", "screeningStatus": "shortlisted", "reviewedAt": "…" }
+```
+
+A02 is still as it was, without A01's note:
+
+```http
+GET /api/campaigns/cmp-2026-hk1/applications/A02 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{ "id": "A02", "screeningStatus": "pendingReview", "reviewedAt": null, "privateNote": "", … }
+```
+
+A second decision on A01 is refused and A01 stays shortlisted:
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A01/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "rejected" }
+```
+
+```http
+HTTP/1.1 409 Conflict
+Content-Type: application/json
+
+{ "error": "Screening has already been decided.", "code": "SCREENING_ALREADY_DECIDED" }
+```
+
+### S1 check (Executive review)
+
+An unknown sort field is refused; an injection string in the search matches nothing:
+
+```http
+GET /api/campaigns/cmp-2026-hk1/applications?sort=student_name HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 400 Bad Request
+Content-Type: application/json
+
+{ "error": "Some fields are invalid.", "code": "INVALID_QUERY", "fieldErrors": { "sort": "…" } }
+```
+
+```http
+GET /api/campaigns/cmp-2026-hk1/applications?search=%27%20OR%20%271%27%3D%271 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{ "items": [], "total": 0, "pageCount": 0, … }
+```
+
 ## 6. Uploads
 
 `POST /api/applications` accepts one `cv` part. Multer enforces a 5 MiB limit, then the request validator checks the actual first five bytes are `%PDF-` (the browser MIME type is not trusted). The server writes the bytes under a UUID-generated `.pdf` name in `UPLOAD_DIR`; the original display filename is kept separately in the application record. The applicant response contains only the display filename and byte count, not the storage path.
@@ -223,4 +308,5 @@ To be written (T061).
 | --- | --- | --- |
 | `409 CAMPAIGN_CONFIRMED` is never answered by `PATCH`/`DELETE` on a campaign. | The schedule and its confirmation do not exist yet. | T055 |
 | `POST /api/campaigns/{campaignId}/close-applications` never answers `409 CAMPAIGN_LOCKED`. | The schedule and its confirmation do not exist yet. | T055 |
+| The Executive review (`03-review-files.md`) always returns `locked: false` and never answers `409 SCHEDULE_CONFIRMED` to a note or a decision. | Schedule confirmation is not stored yet (`shortcut:` in `server/src/services/review.service.js`). | T055 |
 | `GET /api/me/applications` always returns `confirmedInterview: null` and `result: null`. | Schedule confirmation (T055) and final results (T056) are not stored yet, so there is nothing to join. | T055, T056 |
