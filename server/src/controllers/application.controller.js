@@ -9,3 +9,8 @@ export async function createApplication(req, res) {
   );
   res.status(HTTP_STATUS.CREATED).json(application);
 }
+
+export async function listMyApplications(req, res) {
+  const items = await applicationService.listMyApplications(req.user.id, req.validated.query);
+  res.status(HTTP_STATUS.OK).json({ items });
+}

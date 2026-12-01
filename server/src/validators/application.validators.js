@@ -28,6 +28,11 @@ const applicationBody = z.object({
   slotIds,
 });
 
+// C6: the only documented query parameter; unknown parameters are dropped by zod.
+export const applicationListQuery = z.object({
+  campaignId: z.string().trim().min(1, 'Must not be empty.').max(64).optional(),
+});
+
 function issuesToFieldErrors(issues) {
   const errors = {};
   for (const issue of issues) {

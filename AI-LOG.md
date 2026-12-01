@@ -1761,3 +1761,23 @@ By hand: Not recorded at the time; team review remains required before acceptanc
 Verified: Focused T044/T051 tests (applications, applications seed, interview setup and campaigns) passed (31/31); full server suite passed (19 files, 100 passed, 0 todo); root `npm run lint`, `npm run format:check`, and `git diff --check` passed. The simulated `ECONNREFUSED` in `errors.test.js` is expected by that passing test.
 
 Limitations: The rebase onto `feature/pa4` integrated T051's merged interview-setup code with T044: campaign reads report `applicationExists` and `PATCH …/interview-setup` returns `409 INTERVIEW_SETUP_LOCKED` after the campaign row lock. No commit or push was made.
+
+---
+
+## 2026-12-01 — PA#4 T045 — C6 My Applications
+
+Tool: OpenCode (DeepSeek V4.1 Flash Free).
+
+Asked for: Implement C6 `GET /api/me/applications` (S4): an applicant-only list of the token owner's applications with the exact contract shape, an optional `campaignId` filter, and no private fields. Do not change migrations, API contracts, client code, or unrelated features.
+
+Kept: Existing Express/PostgreSQL layers, `authenticate`/`requireRole`, `validate({ query })` (`INVALID_QUERY` mapping), `AppError`, `asyncHandler`, `campaign.repository.findCampaign`, the C5 create path and its `toApplicantDto`, and the seed accounts/applications (studentA A01/A02, studentB A03, studentC none, A01 private note).
+
+Changed: Added a dedicated C6 list query (`listByApplicant`) and DTO (`toMyApplicationDto`) so `privateNote`, `studentInfo`, `sop`, `cv` and `applicantId` cannot reach an applicant; `applicationListQuery` (`campaignId` optional, trimmed, 1–64); `listMyApplications` service (unknown campaign → `400 INVALID_QUERY`) and controller (`{ items }`); new `applicant.routes.js` mounted at `/me`; eight integration tests covering isolation (studentA A01/A02, studentB A03 only), empty list for studentC, exact nine-key shape and private-field absence, campaign filter plus invalid/unknown/repeated `campaignId`, 401, and 403 for executive/interviewer. Ordering is `submitted_at`, then `id`. Ticked T045 and added the S4 row and a "Not done" row to `BACKEND.md`.
+
+Rejected: Reusing the C5 `APPLICATION_SELECT`/`toApplicantDto` for the list, returning `404` for an unknown campaign (the contract uses `400 INVALID_QUERY`), exposing `confirmedInterview`/`result` as anything but `null` before their tables exist, and any client or contract edit (the client already calls `/me/applications`).
+
+By hand: Not recorded at the time; team review remains required before acceptance.
+
+Verified: Focused C6 tests passed (8/8); full server suite passed (20 files, 108 passed, 0 todo); root `npm run lint`, `npm run format:check`, and `git diff --check` passed. Diff review confirmed only the ten authorized files changed.
+
+Limitations: `confirmedInterview` and `result` are always `null` until schedule confirmation (T055) and final results (T056) exist; the shortcut is marked in the repository DTO and documented in `BACKEND.md`. No commit or push was made.
