@@ -113,7 +113,7 @@ Order of work that follows from it: Hoàng starts with `020`–`030`, Nguyệt w
 - [x] T051 `040` rooms, slots, assignments; C4 `PATCH …/interview-setup`
 - [x] T052 `POST …/close-applications`
 - [x] T053 `060` notes and decisions; C7 list (search, filter, sort, pagination), detail, CSV, private note, screening decision — **R4**, **S1** (sort/filter field names from a list), **S4**. No `060` was needed: `050-applications.sql` already has `screening_status`, `reviewed_at` and `private_note`, and the `050` seed has the note on A01
-- [ ] T054 `070` schedule; C8 generate, row edit, save, CSV — **R5**, **R6**. Generation is first-fit in the product owners' order (spec FR-18): applications by `submittedAt` then ID, earliest slot first, interviewers then rooms by stable ID, no backtracking; the conflict check covers applicant, interviewer and room
+- [x] T054 `070` schedule; C8 generate, row edit, save, CSV — **R5**, **R6**. Generation is first-fit in the product owners' order (spec FR-18): applications by `submittedAt` then ID, earliest slot first, interviewers then rooms by stable ID, no backtracking; the conflict check covers applicant, interviewer and room
 - [ ] T055 C9 `POST …/schedule/confirm` and the lock on campaign, applications and schedule — **R7**
 - [ ] T056 `090` final results; C11 results, assessment view, final result, publish (creates notifications) — **R8**
 
