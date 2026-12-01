@@ -1705,6 +1705,25 @@ Verified: Targeted client tests passed (4 files, 59 tests); full client suite pa
 
 Limitations: No browser walkthrough was run; manual review remains outstanding. No commit or push was made.
 
+---
+
+## 2026-11-30 - PA#4 T013 for T053, T054, T056 (issues #16, #17, #19) - Contract first for 03, 04 and 06 results
+
+Tool: Claude Code (Claude Sonnet 5.5, subagent).
+
+Asked for: Write the open "contract first" part of T013 for `docs/api/04-scheduling.md`, `03-review-files.md` and the results part of `06-results-notifications.md`: the opening requests that create each file's starting state on a fresh seed, example rows that are exactly the server's answer after them (the 04 draft computed by hand with the R5 first-fit order and the R6 conflict check), and a dated `## Changes` line; docs only, one commit per file, no push.
+
+Kept: `ae819a2` (04: close applications and shortlist A01-A03 first; the generated draft is the first-fit one, A01 09:00 with Gia Huy, A02 09:30 and A03 10:00 with Linh Tran, all in A-201, all proposed; a new row edit moves A02 to 09:00 so A01 and A02 conflict and name each other, and the refused confirmation follows it), `148fc63` (03: no opening requests needed, starting state and order written out), `268a0bd` (06 results: close, shortlist, generate, two edits, save, confirm, then the A01 and A02 assessments).
+
+Changed: The PA#3 examples showed A01 and A02 in conflict at 09:00 and A03 unassigned; computed by hand on the seed, first-fit puts A02 at 09:30 (Student A is busy at 09:00) and A03 at 10:00 (its only slot), so nothing is left to name in a refused confirmation. The assistant added one row edit that recreates the A01/A02 conflict (R6, rubric example) and moved the refused confirmation after it (R7), instead of dropping that example. The existing A02 and A03 edits were kept, so the saved, exported and confirmed timetable (and what 05 and the notifications part of 06 show) is unchanged. A03's `availabilityText` was `09:00-10:00, 10:00-11:00` in the old example; the seed gives it `slot-1000` only. Server times (`generatedAt`, `savedAt`, `confirmedAt`, `reviewedAt`, `submittedAt`, `recordedAt`) became `"…"`.
+
+Rejected: Editing the notifications part of 06 (another member's) or `05-interviewer.md`. Ticking T013 in `tasks.md` (05 and 06 notifications are still open). A `409` for a row edit that double-books: issue #17 says "is refused", but the contract lists no such error and rubric R6 says the edit makes both rows Conflict; reported to the team instead.
+
+By hand: Not yet; the team reviews the hand computation of the draft (in the review report) and the three commits before pushing.
+
+Verified: `node tools/validate-api-docs.mjs` passes (9 files, 37 endpoints, 75 request examples); every JSON answer body in the three files parses with `…` treated as the checker treats it; root `npm run format:check` and `npm run lint` clean. Not done: `contract-check` against the server, because the endpoints of these files do not exist yet.
+
+Follow-up (same day): the reviewer asked for a refused second decision on A01 in 03 (R4). Kept: `cec0a5c`, which adds the `409 SCREENING_ALREADY_DECIDED` example with the PA#3 mock's error text ("Screening has already been decided."); A01 stays shortlisted in the CSV example after it. Verified: `node tools/validate-api-docs.mjs` passes (76 request examples); root `npm run lint` and `npm run format:check` clean.
 ## 2026-11-30 - PA#4 T051 (issue #14) and T050 PR 2 (issue #13) - Rooms, interviewer slots and assignments; C4 interview setup
 
 Tool: Claude Code (Sonnet 5.5, subagent).
