@@ -27,7 +27,7 @@ function slotText(slotId) {
   return `${time(hour)}-${time(hour + 1)}`;
 }
 
-function csvField(value) {
+export function csvField(value) {
   const text = String(value);
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }

@@ -9,7 +9,10 @@ tables of `migrations/010-users.sql`), so a table is seeded after the tables it 
 ```js
 // src/db/seeds/010-users.js
 export default async function seed(client, { uploadDir, appToday }) {
-  await client.query('INSERT INTO users (id, handle) VALUES ($1, $2)', ['exec-recruitment', 'exec']);
+  await client.query('INSERT INTO users (id, handle) VALUES ($1, $2)', [
+    'exec-recruitment',
+    'exec',
+  ]);
 }
 ```
 

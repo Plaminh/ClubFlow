@@ -27,7 +27,7 @@ function refuseFields(fieldErrors, message = 'Some fields are invalid.') {
   }
 }
 
-function phaseOf(campaign) {
+export function phaseOf(campaign) {
   if (campaign.status === 'draft') return 'draft';
   if (campaign.applicationsClosedAt || campaign.closesOn < env.appToday) return 'closed';
   if (campaign.opensOn > env.appToday) return 'before-open';
@@ -35,7 +35,7 @@ function phaseOf(campaign) {
 }
 
 // One slot per whole hour of the interview window, as the PA#3 mock made them.
-function slotsOf({ interviewDate, interviewWindow }) {
+export function slotsOf({ interviewDate, interviewWindow }) {
   const slots = [];
   const endHour = Number(interviewWindow.end.slice(0, 2));
   for (let hour = Number(interviewWindow.start.slice(0, 2)); hour < endHour; hour += 1) {
@@ -75,7 +75,7 @@ const duplicateAt = (values, index) => values.indexOf(values[index]) < index;
 
 // The composite interview setup read model (C4); an assignment per interviewer who has positions
 // or availability in this campaign.
-async function setupOf(campaignId, db) {
+export async function setupOf(campaignId, db) {
   // One query at a time: a transaction's client runs queries one after another.
   const interviewers = await setups.findInterviewers(db);
   const rooms = await setups.findRooms(db);

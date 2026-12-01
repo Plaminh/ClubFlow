@@ -1801,3 +1801,21 @@ By hand: Not recorded at the time; the owner reviews the commits before the pull
 Verified: `npm test` in `server/`: 21 files, 131 passed. Root `npm run lint` and `npm run format:check` clean. `git diff -- server/test docs/api` after the code commit: empty. The requests of `docs/api/03-review-files.md` sent in order to `npm start` on a fresh seed answered as the contract shows (list, A01 detail, note, three decisions, `409` on the second A01 decision, CSV with quoted file name).
 
 Limitations: `locked` is always `false` and `409 SCHEDULE_CONFIRMED` cannot happen until T055 stores the confirmation (`shortcut:` in `review.service.js`, row in `BACKEND.md` section 9). The seeded A01 `sop` and CV size differ from the values in the `03` detail example (seed of T044); the field names match.
+
+## 2026-12-02 - PA#4 T054 (issue #17) - C8 schedule: generate, row edit, save, CSV (R5, R6)
+
+Tool: Claude Code (Opus 5.5).
+
+Asked for: Read issue T054 (#17) and implement it on its own branch (`feature/t054-schedule`, from `origin/feature/pa4`), plus step-by-step instructions to test the result.
+
+Kept: the red test commit (`server/test/integration/api/schedule.test.js`, 18 tests; all failed with `404 NOT_FOUND` because the routes did not exist), then the code commit: migration `070-schedule.sql` (`schedules`, `interviews`), `schedule.routes.js`, `schedule.validators.js`, `schedule.controller.js`, `schedule.service.js`, `schedule.repository.js`, one mount line in `routes/index.js`; `phaseOf`, `slotsOf`, `setupOf` (`campaign.service.js`) and `csvField` (`review.service.js`) are now exported for reuse.
+
+Changed: Only the reason a row could not be placed is stored; status, reasons and conflicts are computed on every read, so an edit is always checked again against every other row (R6). An overlapping row edit is saved and shown as Conflict on both rows, as the contract and the rubric's R6 say ("makes both Conflict, naming each other"); the issue's test name "is refused" was not followed, because the contract wins. A row edit that breaks R5 (interviewer of another position, time outside the window or the applicant's availability, room outside the campaign) is refused with `400` and changes nothing. The generate body is checked in the service after the `409` checks, because the contract says the `409` checks run first. Availability intervals that touch are joined, so an interview may span two adjacent applicant slots. Unassigned reasons distinguish: applicant not available in the window, no interviewer assigned to the position, no assigned interviewer available when the applicant is, and nothing free at the same time.
+
+Rejected: A contract change: none was needed (opening requests and example rows were added in T013). A client change: `client/src/services/scheduleService.js` already calls these endpoints in the contract's shape and the C8 page shows the server's reasons and field errors. No seed module for `070`: the seed state has no schedule.
+
+By hand: Not recorded at the time; the owner reviews the commits before the pull request.
+
+Verified: `npm test` in `server/`: 22 files, 149 passed. Root `npm run lint` and `npm run format:check` clean. `git diff -- server/test docs/api` after the code commit: empty.
+
+Limitations: `POST …/schedule/confirm` is T055, so `409 SCHEDULE_CONFIRMED` cannot happen yet (row in `BACKEND.md` section 9).
