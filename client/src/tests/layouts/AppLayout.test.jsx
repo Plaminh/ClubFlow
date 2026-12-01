@@ -100,8 +100,9 @@ describe('AppLayout', () => {
     expect(window.sessionStorage.getItem('clubflow.demoSession')).toBeNull();
 
     await submitSignIn('exec');
+    await screen.findByRole('button', { name: 'Preview Campaign' });
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Create Recruitment Campaign' }),
+      screen.getByRole('heading', { level: 1, name: 'Create Recruitment Campaign' }),
     ).toBeInTheDocument();
   });
 
