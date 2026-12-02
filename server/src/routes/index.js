@@ -5,6 +5,7 @@ import authRouter from './auth.routes.js';
 import profileRouter from './profile.routes.js';
 import applicationRouter from './application.routes.js';
 import applicantRouter from './applicant.routes.js';
+import interviewerRouter from './interviewer.routes.js';
 import reviewRouter from './review.routes.js';
 import scheduleRouter from './schedule.routes.js';
 
@@ -26,5 +27,6 @@ router.use('/auth', authRouter);
 router.use('/me', profileRouter);
 router.use('/me', applicantRouter);
 router.use('/applications', applicationRouter);
+router.use('/interviews', interviewerRouter);
 
 export default router;
