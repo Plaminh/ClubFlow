@@ -394,6 +394,30 @@ export function saveDraft(campaignId) {
   });
 }
 
+// R7: confirmed only when every condition holds, checked under the campaign lock, so two
+// confirmations at once cannot both pass and nothing changes when one is refused.
+export function confirmSchedule(campaignId) {
+  return withTransaction(async (db) => {
+    const campaign = await lockedCampaign(campaignId, db);
+    if (await schedules.isConfirmed(campaignId, db)) {
+      throw conflict('SCHEDULE_ALREADY_CONFIRMED', 'Schedule is already confirmed.');
+    }
+    const view = await viewOf(campaign, db);
+    if (!view.canConfirm) {
+      throw new AppError(
+        HTTP_STATUS.CONFLICT,
+        'SCHEDULE_NOT_READY',
+        'Schedule cannot be confirmed.',
+        {
+          details: { conditions: view.conditions },
+        },
+      );
+    }
+    await schedules.markConfirmed(campaignId, db);
+    return viewOf(campaign, db);
+  });
+}
+
 // The timetable without private notes, CV content or assessments.
 export async function exportScheduleCsv(campaignId) {
   const campaign = await campaigns.findCampaign(campaignId);

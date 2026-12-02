@@ -1819,3 +1819,21 @@ By hand: Not recorded at the time; the owner reviews the commits before the pull
 Verified: `npm test` in `server/`: 22 files, 149 passed. Root `npm run lint` and `npm run format:check` clean. `git diff -- server/test docs/api` after the code commit: empty.
 
 Limitations: `POST …/schedule/confirm` is T055, so `409 SCHEDULE_CONFIRMED` cannot happen yet (row in `BACKEND.md` section 9).
+
+## 2026-12-02 - PA#4 T055 (issue #18) - C9 confirm schedule and lock (R7)
+
+Tool: Claude Code (Sonnet 5.5).
+
+Asked for: Read issue T055 C9 (#18) and implement it on its own branch (`feature/t055-confirm-schedule`, from `feature/pa4` at `63536b5`, after T054), before any pull request so the owner can review; give step-by-step instructions to test the result; after review, mark done and close the issue. A first attempt in a separate worktree was removed at the owner's request and the branch was made in the main workspace.
+
+Kept: the contract commit (`docs/api/07-campaign-management.md`: `lockReason: scheduleConfirmed`, `409 CAMPAIGN_CONFIRMED` before `INTERVIEW_SETUP_LOCKED` and `POSITION_HAS_APPLICATIONS`), then the red test commit (`server/test/integration/api/schedule-confirm.test.js`, 11 tests; all failed with `404` because the route did not exist), then the code commit: `POST …/schedule/confirm` (`confirmSchedule` in `schedule.service.js`, one transaction under the campaign row lock, one `UPDATE schedules`), `isConfirmed` and `markConfirmed` in `schedule.repository.js`, the lock in `review.service.js` (`SCHEDULE_CONFIRMED`, `locked`), and in `campaign.service.js` (`editableCampaign` for `CAMPAIGN_CONFIRMED`, `CAMPAIGN_LOCKED` on close, `locked` and `lockReason` in the view). The three `shortcut: T055` comments are gone. Client: C9 now lists the unmet conditions of a refused confirmation (a red test commit, then `InterviewSchedulingPage.jsx`).
+
+Changed: One test expectation was wrong and was edited in its own commit (`c816abc`): on the fresh seed, before anyone is shortlisted, the `ALL_ASSIGNED` detail is `0 shortlisted applications need assignments.` (T054 behaviour); the draft had `3`. The code was not changed for it. No migration: `070-schedule.sql` already holds `status` and `confirmed_at`. A confirmed schedule is checked first by the campaign edits, so `CAMPAIGN_CONFIRMED` wins over `INTERVIEW_SETUP_LOCKED`.
+
+Rejected: Filling `confirmedInterview` in `GET /api/me/applications`: the contract shows no shape for it, so it stays `null` (`BACKEND.md` section 9). A new migration for confirmed rows: the row status is computed from the schedule status, so one `UPDATE` confirms every row at once.
+
+By hand: Not recorded at the time; the owner reviews the commits before the pull request.
+
+Verified: `npm test` in `server/` on `clubflow_test`: 23 files, 160 passed (149 before). Client: 31 files, 292 passed. Root `npm run lint` and `npm run format:check` clean. The contract walk of `docs/api/04-scheduling.md` sent with curl to `npm start` on a freshly seeded database: confirm refused with the unmet conditions at each step, `200 confirmed` after the resolved, saved draft, `409` for a second confirm, generate, decision, note, campaign edit, position removal and close; the confirmation was still there after restarting the server without seeding. `git diff -- server/test docs/api` after the code commit: only the two commits named above.
+
+Limitations: Tests must run with `TEST_DATABASE_URL` set, because they wipe the database (the first attempt in this session would have wiped the dev database and was stopped by the owner). `confirmedInterview` for applicants and the interviewers' view (C10) are T047 and the contract.

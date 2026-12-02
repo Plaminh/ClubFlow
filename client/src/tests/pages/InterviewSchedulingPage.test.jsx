@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as applicationService from '../../services/applicationService.js';
 import { EXECUTIVE, renderApp } from '../helpers/renderApp.jsx';
 import { getMockApiState, setMockApiDelay, setMockApiMode } from '../helpers/mockApi.js';
@@ -134,6 +134,54 @@ describe('Interview Scheduling', () => {
     expect(screen.queryByRole('button', { name: /^Edit / })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tạo lại lịch nháp' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Xuất lịch' })).toBeEnabled();
+  });
+
+  it('shows why the server refused a confirmation (R7, C9)', async () => {
+    await openScheduling();
+    await applicationService.setScreening('CF-028', 'rejected');
+    await editRow('Resolve CF-027', { start: '09:15–09:30' });
+    await editRow('Assign Slot CF-031', { start: '09:00–09:15', room: 'B-105' });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    await screen.findByText('Đã lưu lịch nháp');
+
+    const realFetch = globalThis.fetch;
+    const refused = {
+      error: 'Schedule cannot be confirmed.',
+      code: 'SCHEDULE_NOT_READY',
+      details: {
+        conditions: [
+          { code: 'DRAFT_SAVED', label: 'Draft changes are saved', met: true, detail: 'Saved.' },
+          {
+            code: 'NO_CONFLICTS',
+            label: 'No conflicts remain',
+            met: false,
+            detail: 'A01 and A02 conflict.',
+          },
+        ],
+      },
+    };
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) =>
+      String(url).endsWith('/schedule/confirm')
+        ? Promise.resolve(
+            new Response(JSON.stringify(refused), {
+              status: 409,
+              headers: { 'Content-Type': 'application/json' },
+            }),
+          )
+        : realFetch(url, init),
+    );
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Approve & Confirm Schedule' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Xác nhận lịch phỏng vấn?' });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Duyệt & xác nhận lịch' }));
+
+      expect(
+        await screen.findByText('Schedule cannot be confirmed. A01 and A02 conflict.'),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 2, name: 'Lịch nháp' })).toBeInTheDocument();
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('lets the Executive choose the date, time window and duration, and generates the draft on them (C8)', async () => {

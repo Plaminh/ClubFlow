@@ -125,6 +125,22 @@ export async function updateInterview(campaignId, applicationId, placement, db) 
   await db.query('UPDATE schedules SET dirty = TRUE WHERE campaign_id = $1', [campaignId]);
 }
 
+export async function isConfirmed(campaignId, db = pool) {
+  const { rows } = await db.query(
+    "SELECT 1 FROM schedules WHERE campaign_id = $1 AND status = 'confirmed'",
+    [campaignId],
+  );
+  return rows.length > 0;
+}
+
+// R7: one statement, so every interview of the schedule is confirmed together.
+export async function markConfirmed(campaignId, db) {
+  await db.query(
+    "UPDATE schedules SET status = 'confirmed', confirmed_at = NOW() WHERE campaign_id = $1",
+    [campaignId],
+  );
+}
+
 export async function markSaved(campaignId, db) {
   await db.query('UPDATE schedules SET dirty = FALSE, saved_at = NOW() WHERE campaign_id = $1', [
     campaignId,

@@ -42,6 +42,7 @@ The seed gives A01 the Executive-only private note `Internal screening note: str
 | R4 A decision changes one application, once | `server/src/repositories/review.repository.js` (`recordDecision`: one `UPDATE … WHERE id = $1 AND campaign_id = $2 AND screening_status = 'pendingReview'`, so a decision is never replaced, even by two requests at once) and `server/src/services/review.service.js` (`recordScreeningDecision`: `409 SCREENING_ALREADY_DECIDED`); the note is a column of its own application row | `server/test/integration/api/review.test.js`: `R4 shortlisting A01 changes only A01 and leaves A02 pending review`, `R4 rejecting A02 leaves A01 as it was`, `R4 a second decision on A01 returns 409 SCREENING_ALREADY_DECIDED and A01 stays shortlisted`, `R4 the internal note stays with the application it was written on`, `R4 a decision other than shortlisted or rejected returns 400 and A01 stays pending` |
 | R5 The draft schedule follows the brief | `server/src/services/schedule.service.js` (`generateDraft`: `409` unless applications are closed, every application reviewed and one shortlisted; `firstFit`: only shortlisted applications, by `submittedAt` then ID, earliest start first, then interviewers assigned to the position and rooms by ID, all three free and available, no backtracking; an application that fits nowhere is stored Unassigned with its reason and stays shortlisted; `editRow`: the time must be inside the draft window and the applicant's availability, the interviewer assigned to the position and available, the room one of the campaign's) | `server/test/integration/api/schedule.test.js`: `R5 generation is first-fit in submittedAt then ID order, earliest time, interviewers then rooms by ID`, `R5 the same input generates the same draft`, `R5 only shortlisted applications are scheduled, on the chosen settings`, `R5 an application that fits nowhere is Unassigned with its reason, not rejected`, `R5 an application whose applicant is never available in the window is Unassigned with that reason` |
 | R6 Every edit is checked again | `server/src/services/schedule.service.js` (`rowsOf`: on every read, each pair of placed rows that overlap and share the applicant, the interviewer or the room becomes `conflict`, each naming the other; adjacent interviews do not overlap; `editRow` refuses an interviewer of another position, a time outside the window or the applicant's availability, and a room outside the campaign with `400`, and changes nothing) | `server/test/integration/api/schedule.test.js`: `R6 moving A02 onto A01 makes both Conflict, naming each other (applicant)`, `R6 giving one interviewer two interviews at once makes both Conflict`, `R6 giving one room two interviews at once makes both Conflict`, `R6 an edit is checked again: wrong interviewer, time or room is refused and nothing changes` |
+| R7 Confirmation is atomic and locks the schedule | `server/src/services/schedule.service.js` (`confirmSchedule`: one transaction under the campaign row lock; `409 SCHEDULE_ALREADY_CONFIRMED` first, then `409 SCHEDULE_NOT_READY` with `details.conditions` unless `APPLICATIONS_CLOSED`, `ALL_REVIEWED`, `DRAFT_SAVED`, `ALL_ASSIGNED` and `NO_CONFLICTS` all hold; then one `UPDATE schedules` in `schedule.repository.js` (`markConfirmed`), so every row is confirmed together or none is). The lock: `schedule.service.js` (`refuseConfirmed`: generate, row edit and save answer `409 SCHEDULE_CONFIRMED`), `server/src/services/review.service.js` (`refuseConfirmed`: note and decision answer `409 SCHEDULE_CONFIRMED`, detail `locked: true`), `server/src/services/campaign.service.js` (`editableCampaign`: campaign edit, position removal and interview setup answer `409 CAMPAIGN_CONFIRMED`; `closeApplications` answers `409 CAMPAIGN_LOCKED`; the view shows `locked: true`, `lockReason: scheduleConfirmed`) | `server/test/integration/api/schedule-confirm.test.js`: `R7 confirm with an unsaved or unassigned draft returns 409 SCHEDULE_NOT_READY`, `R7 confirm with a conflict names the applications that block it`, `R7 confirm before applications are closed and reviewed, or before any draft, returns 409 SCHEDULE_NOT_READY`, `R7 confirm on a saved draft with every application assigned and no conflict returns 200 and every row is confirmed`, `R7 a second confirm returns 409 SCHEDULE_ALREADY_CONFIRMED`, `R7 two confirmations sent at once: one is confirmed, the other is refused`, `R7 only the executive confirms, and an unknown campaign is 404`, `R7 generating after confirmation returns 409 SCHEDULE_CONFIRMED`, `R7 a screening decision or private note after confirmation returns 409 SCHEDULE_CONFIRMED`, `R7 editing the campaign, removing a position, changing the interview setup or closing applications after confirmation returns 409`, `R7 the campaign view shows the confirmed lock` |
 | S1 Search, filter and sort never build SQL from request text (Executive review, C7) | `server/src/validators/review.validators.js` (`sort` and `status` are closed lists: anything else is `400 INVALID_QUERY`) and `server/src/repositories/review.repository.js` (values only in `$1`–`$6` placeholders; `sort` only picks one of two fixed `ORDER BY` clauses; LIKE wildcards in `search` are escaped) | `server/test/integration/api/review.test.js`: `S1 sort by an unknown field returns 400`, `S1 an injection string in search returns no extra rows`, `S1 an injection string in a filter returns no extra rows` |
 | S4 An Applicant sees only their own applications; private notes and submission details stay hidden. Executive review endpoints answer only for the campaign in the path, and only to the Executive | `server/src/routes/applicant.routes.js`, `server/src/services/application.service.js`, and `server/src/repositories/application.repository.js` (`listByApplicant`, `toMyApplicationDto`); `server/src/routes/review.routes.js` (`requireRole('executive')`) and `server/src/repositories/review.repository.js` (every query has `campaign_id = $n`) | `server/test/integration/api/my-applications.test.js`: `S4 lists only the authenticated applicant applications in contract order`, `S4 hides another applicant's applications`, `S4 never exposes the seeded private screening note or private snapshot fields`; `server/test/integration/api/review.test.js`: `S4 an application of another campaign returns 404 and nothing changes`, `S4 an unknown application returns 404 APPLICATION_NOT_FOUND`, `S4 applicants and interviewers get 403 and never the note on A01`, `S4 without a token every review endpoint returns 401` |
 | S5 CV must be a PDF of at most 5 MiB and use a server-made storage name | `server/src/middleware/applicationUpload.middleware.js`, `server/src/validators/application.validators.js`, and `server/src/services/application.service.js` | `server/test/integration/api/applications.test.js`: `S5 rejects bytes without the PDF signature even when the MIME type claims PDF`, `S5 enforces the 5 MiB upload limit`, `S5 requires exactly one CV file` |
@@ -340,6 +341,38 @@ Content-Type: application/json
 { "rows": [ { "applicationId": "A01", "status": "conflict", "reasons": ["Room A-201 overlaps with application A03."], "conflictWith": ["A03"], … }, …, { "applicationId": "A03", "status": "conflict", "reasons": ["Room A-201 overlaps with application A01."], "conflictWith": ["A01"], … } ], "canConfirm": false, … }
 ```
 
+### R7 check
+
+On the draft of the R6 check, after the conflict is resolved, a confirmation sent before the draft is saved is refused and names the condition (`DRAFT_SAVED`), and nothing changes:
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/confirm HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 409 Conflict
+Content-Type: application/json
+
+{ "error": "Schedule cannot be confirmed.", "code": "SCHEDULE_NOT_READY", "details": { "conditions": [ …, { "code": "DRAFT_SAVED", "label": "Draft changes are saved", "met": false, "detail": "Unsaved generated draft." }, … ] } }
+```
+
+After `POST …/schedule/draft/save`, the same request confirms the schedule: `200`, `status: "confirmed"`, every row `confirmed`. Then a second confirmation, a generate, a screening decision, a campaign edit and a close are all `409` (`SCHEDULE_ALREADY_CONFIRMED`, `SCHEDULE_CONFIRMED`, `SCHEDULE_CONFIRMED`, `CAMPAIGN_CONFIRMED`, `CAMPAIGN_LOCKED`):
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/confirm HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 409 Conflict
+Content-Type: application/json
+
+{ "error": "Schedule is already confirmed.", "code": "SCHEDULE_ALREADY_CONFIRMED" }
+```
+
 ### S1 check (Executive review)
 
 An unknown sort field is refused; an injection string in the search matches nothing:
@@ -386,8 +419,4 @@ To be written (T061).
 
 | What | Why | Done by |
 | --- | --- | --- |
-| `409 CAMPAIGN_CONFIRMED` is never answered by `PATCH`/`DELETE` on a campaign. | The schedule and its confirmation do not exist yet. | T055 |
-| `POST /api/campaigns/{campaignId}/close-applications` never answers `409 CAMPAIGN_LOCKED`. | The schedule and its confirmation do not exist yet. | T055 |
-| The Executive review (`03-review-files.md`) always returns `locked: false` and never answers `409 SCHEDULE_CONFIRMED` to a note or a decision. | Schedule confirmation is not stored yet (`shortcut:` in `server/src/services/review.service.js`). | T055 |
-| `POST /api/campaigns/{campaignId}/schedule/confirm` does not exist yet, so a schedule never becomes `confirmed` and `409 SCHEDULE_CONFIRMED` is never answered by generate, row edit or save. | Confirmation and its locks are T055. | T055 |
-| `GET /api/me/applications` always returns `confirmedInterview: null` and `result: null`. | Schedule confirmation (T055) and final results (T056) are not stored yet, so there is nothing to join. | T055, T056 |
+| `GET /api/me/applications` still returns `confirmedInterview: null` and `result: null`. | The contract shows no shape for `confirmedInterview` (every example is `null`), so T055 stores the confirmation but does not invent one; results are not stored yet. | The contract owner (shape of `confirmedInterview`), T056 |

@@ -2,12 +2,9 @@ import { HTTP_STATUS } from '../constants/httpStatus.js';
 import AppError from '../errors/AppError.js';
 import * as campaigns from '../repositories/campaign.repository.js';
 import * as reviews from '../repositories/review.repository.js';
+import * as schedules from '../repositories/schedule.repository.js';
 
 // docs/api/03-review-files.md (C7): the Executive review of one campaign's applications.
-
-// shortcut: schedule confirmation (T055) is not stored yet, so nothing is locked and
-// 409 SCHEDULE_CONFIRMED cannot happen; check the confirmation here once T055 stores it.
-const LOCKED = false;
 
 const CSV_HEADER = 'Application ID,Applicant,Student ID,Email,Position,Submitted At,Status';
 
@@ -90,18 +87,32 @@ export async function getApplication(campaignId, applicationId) {
     reviewedAt: row.reviewedAt,
     privateNote: row.privateNote,
     siblingIds: row.siblingIds,
-    locked: LOCKED,
+    locked: await schedules.isConfirmed(campaignId),
   };
 }
 
+// R7: the confirmed schedule locks review records; an unknown application is still a 404.
+async function refuseConfirmed(campaignId, applicationId) {
+  if (!(await reviews.applicationExists(campaignId, applicationId))) throw applicationNotFound();
+  if (await schedules.isConfirmed(campaignId)) {
+    throw new AppError(
+      HTTP_STATUS.CONFLICT,
+      'SCHEDULE_CONFIRMED',
+      'The confirmed schedule locks review records.',
+    );
+  }
+}
+
 export async function savePrivateNote(campaignId, applicationId, note) {
+  await refuseConfirmed(campaignId, applicationId);
   const saved = await reviews.updatePrivateNote(campaignId, applicationId, note);
   if (!saved) throw applicationNotFound();
-  return { ...saved, locked: LOCKED };
+  return { ...saved, locked: false };
 }
 
 // R4: the decision changes only this application, once.
 export async function recordScreeningDecision(campaignId, applicationId, decision) {
+  await refuseConfirmed(campaignId, applicationId);
   const decided = await reviews.recordDecision(campaignId, applicationId, decision);
   if (decided) return decided;
   if (!(await reviews.applicationExists(campaignId, applicationId))) throw applicationNotFound();

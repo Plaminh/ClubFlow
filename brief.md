@@ -3616,3 +3616,29 @@ Close out PR1 and save this prompt into brief.
 **Record type:** Delegated prompt (written by the coordinating assistant for a subagent, not typed by the team); summarised, not reproduced.
 
 **Summary (non-verbatim):** Implement T051 (issue #14) and PR 2 of T050 (issue #13) on a new branch `feature/t051-interview-setup` from `origin/feature/pa4`, after reading `AGENTS.md`, `tasks.md`, `plan.md`, issues #1, #13, #14 and PR #20. Scope: migration `040` and its seed as in `docs/api/07-campaign-management.md` and the seed state of `docs/api/README.md`; `PATCH …/interview-setup` exactly as the contract describes; `GET /api/campaigns/{id}` with the real setup; R1 publish using the saved setup and the publish-success `it.todo` turned into a test; C3 on the real server, changing the client only if needed. The setup lock needs applications (T044): an `it.todo`, a `shortcut:` comment and a `BACKEND.md` "Not done" row. Rules: tests committed red first, contract changes in their own `docs:` commit before the code, never edit, skip or loosen a test, contract line or seed value, no new dependencies, no co-author line, no push or PR. Finish the "Done when" list (`BACKEND.md`, `AI-LOG.md`, this file, `tasks.md`) and report the commits, the red run and the checks.
+
+## 2026-12-02 - PA#4 T055 (issue #18) - Request 1 - Implement the issue, test instructions, close
+
+**Record type:** Exact prompt (Vietnamese), translated.
+
+**Summary (non-verbatim):** Read issue T055 C9 on GitHub and start. Create a separate branch for T055 C9 for the pull request, before the PR let me review. Also give detailed instructions for testing the output. After it is done, mark it done and close it on GitHub.
+
+**Exact prompt (verbatim):**
+
+`````text
+Đọc issues T055 C9 trên Github và bắt đầu làm. Tạo branch T055 C9 riêng để PR (Trước khi PR để tôi review). Ngoài ra hướng dẫn chi tiết cho tôi cách test đầu ra của bạn. Sau khi hoàn thành thì đánh done và close trên github.
+`````
+
+## 2026-12-02 - PA#4 T055 (issue #18) - Request 2 - Branch from feature/pa4, remove the worktree
+
+**Record type:** Exact prompt (Vietnamese), translated.
+
+**Summary (non-verbatim):** Same request as Request 1, repeated after the first attempt was stopped: the branch must grow from `feature/pa4`, the PR comes after review, and the worktree the assistant had just created must be deleted.
+
+**Exact prompt (verbatim):**
+
+`````text
+Đọc issues T055 C9 trên Github và bắt đầu làm. Tạo branch T055 C9 riêng mọc từ feature/pa4 để PR vào (Trước khi PR để tôi review). Ngoài ra hướng dẫn chi tiết cho tôi cách test đầu ra của bạn. Sau khi hoàn thành thì đánh done và close trên github. 
+
+Xóa worktree riêng bạn mới tạo.
+`````
