@@ -1837,3 +1837,21 @@ By hand: Not recorded at the time; the owner reviews the commits before the pull
 Verified: `npm test` in `server/` on `clubflow_test`: 23 files, 160 passed (149 before). Client: 31 files, 292 passed. Root `npm run lint` and `npm run format:check` clean. The contract walk of `docs/api/04-scheduling.md` sent with curl to `npm start` on a freshly seeded database: confirm refused with the unmet conditions at each step, `200 confirmed` after the resolved, saved draft, `409` for a second confirm, generate, decision, note, campaign edit, position removal and close; the confirmation was still there after restarting the server without seeding. `git diff -- server/test docs/api` after the code commit: only the two commits named above.
 
 Limitations: Tests must run with `TEST_DATABASE_URL` set, because they wipe the database (the first attempt in this session would have wiped the dev database and was stopped by the owner). `confirmedInterview` for applicants and the interviewers' view (C10) are T047 and the contract.
+
+## 2026-12-02 - PA#4 T048 - C10 assessments (R8)
+
+Tool: OpenCode (DeepSeek V4.1 Flash Free).
+
+Asked for: Read the T048 task and contract read-only, then implement `080` assessments and `POST /api/interviews/{interviewId}/assessment` on `feature/t048-assessments` from `origin/feature/pa4` at `2d37339`, without changing the contract, the client, T047 or T056; add R8 integration tests and update `tasks.md`, `BACKEND.md` and `AI-LOG.md`.
+
+Kept: the red test file `server/test/integration/api/assessments.test.js` (8 tests, all failed with `404` because the route did not exist), then the migration `080-assessments.sql` (`assessments`, `UNIQUE (interview_id)`, notes 1-2000 characters, nullable `pass`/`fail` recommendation) and the assessment repository, service, controller and validator, `interviewer.routes.js` mounted at `/interviews`, and one mount line in `routes/index.js`. The response is the contract DTO (`as-A01`, `int-A01`, `iv-giahuy`, trimmed notes, server time in UTC+7). `insertAssessment` uses `ON CONFLICT (interview_id) DO NOTHING RETURNING`, so two submissions at once give one `201` and one `409` and never a `500`. The interviewer id comes from `req.user.id`; an unknown or unassigned interview is `404 INTERVIEW_NOT_FOUND` before the `409` checks.
+
+Changed: The contract fixes the error codes but not the prose, so the new messages are `Schedule is not confirmed.` and `An assessment was already submitted.` (the latter matches the PA#3 mock). No API contract or client file changed. The new `interviewer.routes.js` holds only the T048 POST; a comment tells T047 to add its GETs there and to put `/me/interviews` in its own router, so the shared file is not overwritten.
+
+Rejected: Implementing T047's list/detail or T056's assessment view and final results: both are outside T048 and the base has neither. A `SELECT`-then-`INSERT` "already submitted" check: two requests could both pass it; the UNIQUE constraint plus `ON CONFLICT` is the race-free check. Comparing the interview time with `APP_TODAY`: FR-13 and `docs/api/05-interviewer.md` allow the assessment once the schedule is confirmed. Changing the client's `canAssess`/`completed` gating: it is a T047/T060 integration issue, not a T048 server change (recorded as a limitation).
+
+By hand: Not recorded at the time; the owner reviews the commits before the pull request.
+
+Verified: The focused file: 10 of 10 passed, including the two added regression tests that the token's interviewer id wins over a body `interviewerId`, and that a refused duplicate leaves the stored `notes`, `recommendation` and `submitted_at` unchanged. Full `npm test` in `server/` on `clubflow_test`: 24 files, 170 passed (160 before). Root `npm run lint`, `npm run format:check` and `git diff --check` clean.
+
+Limitations: `GET /api/me/interviews` and `GET /api/interviews/{id}` (T047) are still missing, so the `assessment`/`assessmentSubmitted` fields are not exposed; the Executive assessment view and Final Result are T056. The client's `canAssess` still requires `completed`, which T047 must define consistently with R8.

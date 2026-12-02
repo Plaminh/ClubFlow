@@ -29,6 +29,7 @@ To be written (T061).
 | `application_slots` | `application_id`, `slot_id` | Availability slots selected at application time; one row per selected campaign slot. | `050-applications.sql` |
 | `schedules` | `campaign_id` (key), `status` (`draft`/`confirmed`), `interview_date`, `interview_window_start`, `interview_window_end`, `slot_minutes` (15, 20 or 30), `dirty`, `generated_at`, `saved_at`, `confirmed_at` | One schedule per campaign, on the settings chosen at Generate (the campaign's own setup is not changed). Generate replaces it. Deleted with the campaign. | `070-schedule.sql` |
 | `interviews` | `id` (`int-<application id>`), `campaign_id`, `application_id` (unique), `starts_at`, `ends_at`, `interviewer_id`, `room_id`, `unassigned_reason` | One row per shortlisted application of the schedule (deleted with it). A check constraint keeps a row either placed (start, end, interviewer, room) or unassigned with a reason. Row status, reasons and conflicts are computed on every read. | `070-schedule.sql` |
+| `assessments` | `id` (`as-<application id>`), `interview_id` (unique), `interviewer_id`, `notes` (1-2000 characters), `recommendation` (`pass`, `fail` or NULL), `submitted_at` | One immutable assessment per confirmed interview. The unique `interview_id` and `ON CONFLICT … DO NOTHING` keep it to one row even when two submissions arrive at once. It never creates a final result. | `080-assessments.sql` |
 
 The seed gives A01 the Executive-only private note `Internal screening note: strong writing sample; ask about weekly availability.`
 
@@ -43,6 +44,7 @@ The seed gives A01 the Executive-only private note `Internal screening note: str
 | R5 The draft schedule follows the brief | `server/src/services/schedule.service.js` (`generateDraft`: `409` unless applications are closed, every application reviewed and one shortlisted; `firstFit`: only shortlisted applications, by `submittedAt` then ID, earliest start first, then interviewers assigned to the position and rooms by ID, all three free and available, no backtracking; an application that fits nowhere is stored Unassigned with its reason and stays shortlisted; `editRow`: the time must be inside the draft window and the applicant's availability, the interviewer assigned to the position and available, the room one of the campaign's) | `server/test/integration/api/schedule.test.js`: `R5 generation is first-fit in submittedAt then ID order, earliest time, interviewers then rooms by ID`, `R5 the same input generates the same draft`, `R5 only shortlisted applications are scheduled, on the chosen settings`, `R5 an application that fits nowhere is Unassigned with its reason, not rejected`, `R5 an application whose applicant is never available in the window is Unassigned with that reason` |
 | R6 Every edit is checked again | `server/src/services/schedule.service.js` (`rowsOf`: on every read, each pair of placed rows that overlap and share the applicant, the interviewer or the room becomes `conflict`, each naming the other; adjacent interviews do not overlap; `editRow` refuses an interviewer of another position, a time outside the window or the applicant's availability, and a room outside the campaign with `400`, and changes nothing) | `server/test/integration/api/schedule.test.js`: `R6 moving A02 onto A01 makes both Conflict, naming each other (applicant)`, `R6 giving one interviewer two interviews at once makes both Conflict`, `R6 giving one room two interviews at once makes both Conflict`, `R6 an edit is checked again: wrong interviewer, time or room is refused and nothing changes` |
 | R7 Confirmation is atomic and locks the schedule | `server/src/services/schedule.service.js` (`confirmSchedule`: one transaction under the campaign row lock; `409 SCHEDULE_ALREADY_CONFIRMED` first, then `409 SCHEDULE_NOT_READY` with `details.conditions` unless `APPLICATIONS_CLOSED`, `ALL_REVIEWED`, `DRAFT_SAVED`, `ALL_ASSIGNED` and `NO_CONFLICTS` all hold; then one `UPDATE schedules` in `schedule.repository.js` (`markConfirmed`), so every row is confirmed together or none is). The lock: `schedule.service.js` (`refuseConfirmed`: generate, row edit and save answer `409 SCHEDULE_CONFIRMED`), `server/src/services/review.service.js` (`refuseConfirmed`: note and decision answer `409 SCHEDULE_CONFIRMED`, detail `locked: true`), `server/src/services/campaign.service.js` (`editableCampaign`: campaign edit, position removal and interview setup answer `409 CAMPAIGN_CONFIRMED`; `closeApplications` answers `409 CAMPAIGN_LOCKED`; the view shows `locked: true`, `lockReason: scheduleConfirmed`) | `server/test/integration/api/schedule-confirm.test.js`: `R7 confirm with an unsaved or unassigned draft returns 409 SCHEDULE_NOT_READY`, `R7 confirm with a conflict names the applications that block it`, `R7 confirm before applications are closed and reviewed, or before any draft, returns 409 SCHEDULE_NOT_READY`, `R7 confirm on a saved draft with every application assigned and no conflict returns 200 and every row is confirmed`, `R7 a second confirm returns 409 SCHEDULE_ALREADY_CONFIRMED`, `R7 two confirmations sent at once: one is confirmed, the other is refused`, `R7 only the executive confirms, and an unknown campaign is 404`, `R7 generating after confirmation returns 409 SCHEDULE_CONFIRMED`, `R7 a screening decision or private note after confirmation returns 409 SCHEDULE_CONFIRMED`, `R7 editing the campaign, removing a position, changing the interview setup or closing applications after confirmation returns 409`, `R7 the campaign view shows the confirmed lock` |
+| R8 An assessment belongs to the assigned Interviewer, only after the schedule is confirmed, and only once | `server/src/routes/interviewer.routes.js` (`authenticate`, `requireRole('interviewer')`), `server/src/services/assessment.service.js` (the interviewer id comes from the token; an unknown or unassigned interview is `404 INTERVIEW_NOT_FOUND`, then `409 SCHEDULE_NOT_CONFIRMED`, then `409 ASSESSMENT_ALREADY_SUBMITTED`), `server/src/repositories/assessment.repository.js` (`findAssignedInterview` filters on `interviewer_id`; `insertAssessment` uses `ON CONFLICT (interview_id) DO NOTHING`), and `server/migrations/080-assessments.sql` (`UNIQUE (interview_id)`, `notes` 1-2000 characters) | `server/test/integration/api/assessments.test.js`: `R8 the assigned interviewer submits one assessment after confirmation`, `R8 an assessment before confirmation returns 409 SCHEDULE_NOT_CONFIRMED`, `R8 a second assessment for the same interview returns 409 ASSESSMENT_ALREADY_SUBMITTED`, `R8 two assessments sent at once: one is accepted and the other refused`, `R8 an interviewer not assigned to the interview gets 404 INTERVIEW_NOT_FOUND`, `R8 only an interviewer may submit and a token is required`, `R8 notes are required, trimmed, and at most 2000 characters`, `R8 recommendation is optional pass, fail, or null`, `R8 the interviewer id comes from the token, not the request body`, `R8 a refused duplicate leaves the stored assessment unchanged` |
 | S1 Search, filter and sort never build SQL from request text (Executive review, C7) | `server/src/validators/review.validators.js` (`sort` and `status` are closed lists: anything else is `400 INVALID_QUERY`) and `server/src/repositories/review.repository.js` (values only in `$1`–`$6` placeholders; `sort` only picks one of two fixed `ORDER BY` clauses; LIKE wildcards in `search` are escaped) | `server/test/integration/api/review.test.js`: `S1 sort by an unknown field returns 400`, `S1 an injection string in search returns no extra rows`, `S1 an injection string in a filter returns no extra rows` |
 | S4 An Applicant sees only their own applications; private notes and submission details stay hidden. Executive review endpoints answer only for the campaign in the path, and only to the Executive | `server/src/routes/applicant.routes.js`, `server/src/services/application.service.js`, and `server/src/repositories/application.repository.js` (`listByApplicant`, `toMyApplicationDto`); `server/src/routes/review.routes.js` (`requireRole('executive')`) and `server/src/repositories/review.repository.js` (every query has `campaign_id = $n`) | `server/test/integration/api/my-applications.test.js`: `S4 lists only the authenticated applicant applications in contract order`, `S4 hides another applicant's applications`, `S4 never exposes the seeded private screening note or private snapshot fields`; `server/test/integration/api/review.test.js`: `S4 an application of another campaign returns 404 and nothing changes`, `S4 an unknown application returns 404 APPLICATION_NOT_FOUND`, `S4 applicants and interviewers get 403 and never the note on A01`, `S4 without a token every review endpoint returns 401` |
 | S5 CV must be a PDF of at most 5 MiB and use a server-made storage name | `server/src/middleware/applicationUpload.middleware.js`, `server/src/validators/application.validators.js`, and `server/src/services/application.service.js` | `server/test/integration/api/applications.test.js`: `S5 rejects bytes without the PDF signature even when the MIME type claims PDF`, `S5 enforces the 5 MiB upload limit`, `S5 requires exactly one CV file` |
@@ -373,6 +375,44 @@ Content-Type: application/json
 { "error": "Schedule is already confirmed.", "code": "SCHEDULE_ALREADY_CONFIRMED" }
 ```
 
+### R8 check
+
+On a fresh seed, the opening requests of `docs/api/05-interviewer.md` close applications, shortlist A01-A03, generate, save and confirm the schedule. `int-content` then submits A01's assessment (`201`); the same request again is refused, and before the confirmation the same request is refused with `SCHEDULE_NOT_CONFIRMED`. The interview date is never compared with `APP_TODAY` (FR-13):
+
+```http
+POST /api/interviews/int-A01/assessment HTTP/1.1
+Authorization: Bearer {{token:int-content}}
+Content-Type: application/json
+Accept: application/json
+
+{ "notes": "Clear examples and good collaboration across teams.", "recommendation": "pass" }
+```
+
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{ "id": "as-A01", "interviewId": "int-A01", "interviewerId": "iv-giahuy", "notes": "Clear examples and good collaboration across teams.", "recommendation": "pass", "submittedAt": "…" }
+```
+
+```http
+POST /api/interviews/int-A01/assessment HTTP/1.1
+Authorization: Bearer {{token:int-content}}
+Content-Type: application/json
+Accept: application/json
+
+{ "notes": "A second assessment.", "recommendation": "fail" }
+```
+
+```http
+HTTP/1.1 409 Conflict
+Content-Type: application/json
+
+{ "error": "An assessment was already submitted.", "code": "ASSESSMENT_ALREADY_SUBMITTED" }
+```
+
+`int-comms` asking for `int-A01` gets `404 INTERVIEW_NOT_FOUND`; `int-content` asking for `int-A03` gets the same. Before `POST …/schedule/confirm`, the assigned interviewer gets `409 SCHEDULE_NOT_CONFIRMED`.
+
 ### S1 check (Executive review)
 
 An unknown sort field is refused; an injection string in the search matches nothing:
@@ -420,3 +460,5 @@ To be written (T061).
 | What | Why | Done by |
 | --- | --- | --- |
 | `GET /api/me/applications` still returns `confirmedInterview: null` and `result: null`. | The contract shows no shape for `confirmedInterview` (every example is `null`), so T055 stores the confirmation but does not invent one; results are not stored yet. | The contract owner (shape of `confirmedInterview`), T056 |
+| `GET /api/me/interviews` and `GET /api/interviews/{id}` are not implemented, so the `assessment` and `assessmentSubmitted` fields are not exposed. | T047 owns the interviewer list and detail. T048 stores the assessment and its POST works on the interview ids that confirmation creates. | T047 |
+| The Executive assessment view (`GET …/applications/{id}/assessment`) and Final Results are not implemented. | T056 owns `090`, the assessment view, final results and publication. T048's assessment stays independent and creates no result. | T056 |
