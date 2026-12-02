@@ -33,6 +33,11 @@ export const applicationListQuery = z.object({
   campaignId: z.string().trim().min(1, 'Must not be empty.').max(64).optional(),
 });
 
+// T046 (docs/api/03-review-files.md): the id in the CV download path.
+export const applicationIdParams = z.object({
+  applicationId: z.string().min(1).max(64),
+});
+
 function issuesToFieldErrors(issues) {
   const errors = {};
   for (const issue of issues) {
