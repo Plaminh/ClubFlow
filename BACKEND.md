@@ -48,6 +48,7 @@ The seed gives A01 the Executive-only private note `Internal screening note: str
 | S1 Search, filter and sort never build SQL from request text (Executive review, C7) | `server/src/validators/review.validators.js` (`sort` and `status` are closed lists: anything else is `400 INVALID_QUERY`) and `server/src/repositories/review.repository.js` (values only in `$1`–`$6` placeholders; `sort` only picks one of two fixed `ORDER BY` clauses; LIKE wildcards in `search` are escaped) | `server/test/integration/api/review.test.js`: `S1 sort by an unknown field returns 400`, `S1 an injection string in search returns no extra rows`, `S1 an injection string in a filter returns no extra rows` |
 | S4 An Applicant sees only their own applications; private notes and submission details stay hidden. Executive review endpoints answer only for the campaign in the path, and only to the Executive | `server/src/routes/applicant.routes.js`, `server/src/services/application.service.js`, and `server/src/repositories/application.repository.js` (`listByApplicant`, `toMyApplicationDto`, `findCvForDownload`); `server/src/routes/application.routes.js` and `server/src/services/application.service.js` (`getApplicationCv`: unknown, unauthorized and missing-file are the same `404`, and the stored name must resolve inside `UPLOAD_DIR`); `server/src/routes/review.routes.js` (`requireRole('executive')`) and `server/src/repositories/review.repository.js` (every query has `campaign_id = $n`); `server/src/routes/me-interviews.routes.js` and `server/src/routes/interviewer.routes.js` (`authenticate`, `requireRole('interviewer')`), `server/src/services/interview.service.js` and `server/src/repositories/interview.repository.js` (both queries filter on `i.interviewer_id = $2` and require `s.status = 'confirmed'`, and the detail never selects `private_note`) | `server/test/integration/api/my-applications.test.js`: `S4 lists only the authenticated applicant applications in contract order`, `S4 hides another applicant's applications`, `S4 never exposes the seeded private screening note or private snapshot fields`; `server/test/integration/api/review.test.js`: `S4 an application of another campaign returns 404 and nothing changes`, `S4 an unknown application returns 404 APPLICATION_NOT_FOUND`, `S4 applicants and interviewers get 403 and never the note on A01`, `S4 without a token every review endpoint returns 401`; `server/test/integration/api/application-cv.test.js`: `S4 the owning applicant downloads the seeded PDF`, `S4 another applicant's CV answers 404 APPLICATION_NOT_FOUND`, `S4 an unknown application answers 404 APPLICATION_NOT_FOUND`, `S4 a request with no token answers 401 INVALID_TOKEN`, `S4 a request with an invalid token answers 401 INVALID_TOKEN`, `S4 an executive downloads any existing application`; `server/test/integration/api/interviews.test.js`: `S4 list is interviewer-only and needs a token`, `S4 detail is interviewer-only and needs a token`, `S4 returns the permitted interview, student, statement and CV metadata`, `S4 the detail of the other assigned interviewer is its own row`, `S4 never exposes the Executive private note`, `S4 an interview assigned to someone else is 404 INTERVIEW_NOT_FOUND`, `S4 an unknown interview is 404 INTERVIEW_NOT_FOUND` |
 | S5 CV must be a PDF of at most 5 MiB and use a server-made storage name | `server/src/middleware/applicationUpload.middleware.js`, `server/src/validators/application.validators.js`, `server/src/services/application.service.js`, `server/src/routes/application.routes.js` (`GET /:applicationId/cv`, `authenticate` only), and `server/src/controllers/application.controller.js` (`downloadApplicationCv`: explicit `application/pdf`, `nosniff`, `Cache-Control: private, no-store`, sanitized inline `Content-Disposition`) | `server/test/integration/api/applications.test.js`: `S5 rejects bytes without the PDF signature even when the MIME type claims PDF`, `S5 enforces the 5 MiB upload limit`, `S5 requires exactly one CV file`; `server/test/integration/api/application-cv.test.js`: `S5 an assigned interviewer gets 404 before the schedule is confirmed`, `S5 an assigned interviewer gets 404 on a saved but unconfirmed schedule`, `S5 an assigned interviewer downloads after confirmation`, `S5 an interviewer assigned to another application gets 404 after confirmation`, `S5 a missing stored file answers 404 APPLICATION_NOT_FOUND`, `S5 a storage name outside UPLOAD_DIR answers 404 and serves no file`, `S5 an unsafe stored file name cannot inject a header` |
+| S4 Applicant notifications are owner-only | `server/src/routes/notification.routes.js` (`authenticate`, `requireRole('applicant')`), `server/src/services/notification.service.js`, and `server/src/repositories/notification.repository.js` (`listByAccount`, `countUnread`, `markAllRead`; every query filters on `account_id = $1`) | `server/test/integration/api/notifications.test.js`: `S4 hides another applicant notifications`, `S4 never marks another applicant notifications read` |
 
 ### R1 check
 
@@ -517,6 +518,45 @@ Content-Type: application/json
 { "items": [], "total": 0, "pageCount": 0, … }
 ```
 
+### T049 check (Applicant notifications)
+
+Publication (T056) is the only production creation path, so on a fresh seed the list is empty until T056 lands; the integration test inserts the contract's `nt-A01`/`nt-A02` (studentA) and `nt-A03` (studentB) rows directly. `studentA` sees only their own two, newest first (`nt-A02` then `nt-A01` because they share a `createdAt`); `unreadOnly=true` filters the list but `unreadCount` still counts every unread own row. A wrong role gets `403 ROLE_FORBIDDEN`, no token `401 INVALID_TOKEN`, and an invalid `unreadOnly` `400 INVALID_QUERY`. `PATCH` marks only the caller's unread rows, answers `204` even when none are unread, and never overwrites an existing `read_at`.
+
+```http
+GET /api/me/notifications?unreadOnly=true HTTP/1.1
+Authorization: Bearer {{token:studentA}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "items": [
+    {
+      "id": "nt-A02",
+      "accountId": "ap-minhanh",
+      "applicationId": "A02",
+      "message": "The result for application A02 has been published: Fail.",
+      "createdAt": "2026-12-02T13:20:00+07:00",
+      "readAt": null
+    }
+  ],
+  "unreadCount": 1
+}
+```
+
+```http
+PATCH /api/me/notifications HTTP/1.1
+Authorization: Bearer {{token:studentA}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 204 No Content
+```
+
 ## 6. Uploads
 
 `POST /api/applications` accepts one `cv` part. Multer enforces a 5 MiB limit, then the request validator checks the actual first five bytes are `%PDF-` (the browser MIME type is not trusted). The server writes the bytes under a UUID-generated `.pdf` name in `UPLOAD_DIR`; the original display filename is kept separately in the application record. The applicant response contains only the display filename and byte count, not the storage path.
@@ -539,3 +579,4 @@ To be written (T061).
 | The CV endpoint behind `cv.downloadPath` (`GET /api/applications/{id}/cv`) was not in `feature/pa4` when T047 was written. | T046 has since been merged into `feature/pa4` (PR #36), so the endpoint is now available; the T047 detail still returns only the contract's `downloadPath` string, and the PDF bytes come from that endpoint. | T046 (merged) |
 | `docs/api/05-interviewer.md` still lacks the T013 opening requests its starting state names. | The file describes the state but the owner has not written the requests; `docs/api/` is outside T047's authorized files, so the integration test replicates the 04-scheduling flow instead. | Contract owner |
 | The Executive assessment view (`GET …/applications/{id}/assessment`) and Final Results are not implemented. | T056 owns `090`, the assessment view, final results and publication. T048's assessment stays independent and creates no result. | T056 |
+| Notification creation and publication are not implemented. | T049 adds the `085` table and the Applicant's list/mark-all-read only; T056's publication must insert one row per published application with its transaction client. | T056 |

@@ -7,6 +7,7 @@ import applicationRouter from './application.routes.js';
 import applicantRouter from './applicant.routes.js';
 import meInterviewsRouter from './me-interviews.routes.js';
 import interviewerRouter from './interviewer.routes.js';
+import notificationRouter from './notification.routes.js';
 import reviewRouter from './review.routes.js';
 import scheduleRouter from './schedule.routes.js';
 
@@ -28,6 +29,7 @@ router.use('/auth', authRouter);
 router.use('/me', profileRouter);
 router.use('/me', applicantRouter);
 router.use('/me', meInterviewsRouter);
+router.use('/me', notificationRouter);
 router.use('/applications', applicationRouter);
 router.use('/interviews', interviewerRouter);
 

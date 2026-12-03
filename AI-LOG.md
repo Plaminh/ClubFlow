@@ -1895,3 +1895,23 @@ By hand: Not recorded at the time; the owner reviews the commits before the pull
 Verified: Focused file `server/test/integration/api/application-cv.test.js`: 13 of 13 passed. Full `npm test` in `server/` on `clubflow_test`: 25 files, 183 passed (24/170 before). Root `npm run lint`, `npm run format:check` and `git diff --check` clean.
 
 Limitations: Tests must run with `TEST_DATABASE_URL` set, because they wipe the database. `GET /api/me/interviews` and `GET /api/interviews/{id}` (T047) are still missing, so the interviewer screens cannot yet surface `cv.downloadPath`; the server route works for the seeded interview ids.
+
+---
+
+## 2026-12-03 - PA#4 T049 - Applicant notifications (S4)
+
+Tool: OpenCode (DeepSeek V4.1 Flash Free).
+
+Asked for: Implement T049 on `feature/t049-notifications` from `origin/feature/pa4` at `d149505`: the approved `085-notifications.sql`, `GET`/`PATCH /api/me/notifications`, repository/service/controller/validator/route, integration tests and T049 documentation only. Listing and mark-all-read are T049; T056 owns publication and its own INSERT. No contract, client, seed or T056 file change.
+
+Kept: `server/migrations/085-notifications.sql` (one row per application through `application_id UNIQUE`, `account_id` references `users`, nullable `read_at`, and an `(account_id, created_at DESC, id DESC)` index). `server/src/repositories/notification.repository.js` scopes `listByAccount`, `countUnread` and `markAllRead` to `account_id = $1`; `unreadOnly` stays a `$2` boolean placeholder; `unreadCount` is counted independently of the filter; `read_at` is only set where it is still NULL. `server/src/services/notification.service.js` returns `{ items, unreadCount }`; `notification.controller.js` answers `200` and `204` (`end()`); `notification.validators.js` accepts only `true|false`; `notification.routes.js` mounts both at `/me` with `authenticate` and `requireRole('applicant')`; `server/src/routes/index.js` gains one import and one mount.
+
+Changed: `tasks.md` splits the old `090` row into `085` notifications (Nguyệt) and `090` final results (Hoàng), and marks T049 `[x]`. `BACKEND.md` adds an S4 owner-only row, a short T049 check, and a "not done" row saying creation/publication is T056's. `AI-LOG.md` records this entry. No existing route or behaviour changed.
+
+Rejected: A `createPublished()` repository function: T056 will do its own INSERT with its transaction client, so T049 stays read/mark-only. Seeding notifications: the seed state has none. Building SQL from `unreadOnly`: it is a boolean parameter. Overwriting `read_at` on a second PATCH: the UPDATE filters `read_at IS NULL`. Editing `docs/api/06-results-notifications.md`: its notifications part is unchanged.
+
+By hand: Not recorded at the time; the owner reviews the work before the commit and pull request.
+
+Verified: Focused `server/test/integration/api/notifications.test.js` (13 tests) and `server/test/db/notifications.test.js` (2 tests): 15 of 15 passed, after the red run failed with `404` for the missing routes. Full `npm test` in `server/`: 28 files, 213 passed (base 26 files, 198). Root `npm run lint` clean; `npm run format:check` clean after Prettier formatted the new integration test; `git diff --check` clean. Migration `085` sorts after `080` and before `090`, and `server/test/db/seed.test.js` compares the applied filenames with the directory listing, so it covers the new file automatically.
+
+Limitations: Publication does not exist yet, so the integration tests insert the contract's notification rows directly; when T056 lands, its publish endpoint should be exercised end-to-end. Equal `createdAt` values are ordered by `id DESC`, which reproduces the contract example. The seed has no notification by design. No contract, client, seed or T056 file was changed.

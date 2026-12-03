@@ -49,7 +49,8 @@ Numbers follow the order of dependencies, not the person. Seed modules use the s
 | `060` | private notes, screening decisions | Hoàng | 050 |
 | `070` | schedule draft, interviews | Hoàng | 040, 050 |
 | `080` | assessments | Nguyệt | 070 |
-| `090` | final results, notifications | Hoàng (results), Nguyệt (notifications) | 050 |
+| `085` | notifications | Nguyệt | 050 |
+| `090` | final results | Hoàng | 050 |
 
 Order of work that follows from it: Hoàng starts with `020`–`030`, Nguyệt with `010` and sign-in; Nguyệt's `050` needs Hoàng's `030` merged, Hoàng's `060` needs Nguyệt's `050` merged.
 
@@ -104,7 +105,7 @@ Order of work that follows from it: Hoàng starts with `020`–`030`, Nguyệt w
 - [x] T046 `GET /api/applications/{id}/cv` — owner, assigned interviewer, executive; served as `application/pdf` with `X-Content-Type-Options: nosniff`, never as HTML — **S4**, **S5**
 - [x] T047 C10 `GET /api/me/interviews`, `GET /api/interviews/{id}` — **S4**, no screening note
 - [x] T048 `080` assessments; `POST /api/interviews/{id}/assessment` — **R8** (assigned interviewer, once, after confirmation)
-- [ ] T049 `090` notifications; `GET`/`PATCH /api/me/notifications`
+- [x] T049 `085` notifications; `GET`/`PATCH /api/me/notifications`
 - [ ] T04A **S1** tests for every search, filter and sort parameter in these endpoints
 
 ## Phase 5 — Executive screens (Hoàng)
