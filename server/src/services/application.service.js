@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { env } from '../config/env.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
@@ -10,6 +10,11 @@ import * as campaigns from '../repositories/campaign.repository.js';
 
 const campaignNotFound = () =>
   new AppError(HTTP_STATUS.NOT_FOUND, 'CAMPAIGN_NOT_FOUND', 'Campaign not found.');
+
+// T046: unknown, unauthorized and missing-file all look the same, so the answer never reveals
+// that an application exists (docs/api/README.md, Access Rule).
+export const applicationNotFound = () =>
+  new AppError(HTTP_STATUS.NOT_FOUND, 'APPLICATION_NOT_FOUND', 'Application not found.');
 
 function campaignIsAccepting(campaign) {
   return (
@@ -55,6 +60,24 @@ export async function listMyApplications(applicantId, { campaignId } = {}) {
   }
   const rows = await applications.listByApplicant(applicantId, campaignId ?? null);
   return rows.map(applications.toMyApplicationDto);
+}
+
+export async function getApplicationCv(applicationId, user) {
+  const cv = await applications.findCvForDownload(applicationId, user);
+  if (!cv) throw applicationNotFound();
+
+  const uploadDirectory = path.resolve(env.uploadDir);
+  const filePath = path.resolve(uploadDirectory, cv.cv_storage_name);
+  if (!filePath.startsWith(uploadDirectory + path.sep)) throw applicationNotFound();
+
+  try {
+    const info = await stat(filePath);
+    if (!info.isFile()) throw applicationNotFound();
+  } catch {
+    throw applicationNotFound();
+  }
+
+  return { filePath, fileName: cv.cv_file_name };
 }
 
 export async function createApplication(applicantId, input, file) {
