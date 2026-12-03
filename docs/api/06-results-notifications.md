@@ -455,7 +455,7 @@ Content-Type: application/json
       "accountId": "ap-minhanh",
       "applicationId": "A02",
       "message": "The result for application A02 has been published: Fail.",
-      "createdAt": "2026-12-02T13:20:00+07:00",
+      "createdAt": "…",
       "readAt": null
     },
     {
@@ -463,7 +463,7 @@ Content-Type: application/json
       "accountId": "ap-minhanh",
       "applicationId": "A01",
       "message": "The result for application A01 has been published: Pass.",
-      "createdAt": "2026-12-02T13:20:00+07:00",
+      "createdAt": "…",
       "readAt": null
     }
   ],
@@ -491,7 +491,7 @@ Content-Type: application/json
       "positionName": "Content",
       "screeningStatus": "shortlisted",
       "confirmedInterview": { "interviewId": "int-A01", "start": "2026-12-02T09:00:00+07:00", "end": "2026-12-02T09:30:00+07:00", "roomName": "A-201" },
-      "result": { "decision": "pass", "publishedAt": "2026-12-02T13:20:00+07:00" },
+      "result": { "decision": "pass", "publishedAt": "…" },
       …
     },
     {
@@ -500,7 +500,7 @@ Content-Type: application/json
       "positionName": "Communications",
       "screeningStatus": "shortlisted",
       "confirmedInterview": { "interviewId": "int-A02", "start": "2026-12-02T09:30:00+07:00", "end": "2026-12-02T10:00:00+07:00", "roomName": "B-105" },
-      "result": { "decision": "fail", "publishedAt": "2026-12-02T13:20:00+07:00" },
+      "result": { "decision": "fail", "publishedAt": "…" },
       …
     }
   ]
@@ -529,6 +529,7 @@ HTTP/1.1 204 No Content
 
 ## Changes
 
+- 2026-12-04 (PA#4): Results part, made precise for the server (T056). Before the schedule is confirmed `GET …/results` answers `scheduleConfirmed: false`, the `interviewDate` of the schedule (of the campaign when no schedule exists), the rejected IDs and `rows: []`; result rows exist only after confirmation. `PUT …/final-result` checks in this order: the body (`400`), the application of that campaign (`404`), the confirmed schedule (`409 SCHEDULE_NOT_CONFIRMED`), the assessment (`409 ASSESSMENT_REQUIRED`), then publication (`409 RESULT_ALREADY_PUBLISHED`). Publishing creates the notification `nt-{applicationId}` with `createdAt` equal to the result's `publishedAt`; both are server times, so the notification and Applicant examples show `"…"` instead of the fixed 13:20 (a fresh-seed run cannot reproduce a fixed time). No endpoint, field, status or error code changed. Why: PA#4 runs each contract file alone on a fresh seed (tasks.md T013, T056).
 - 2026-11-30 (PA#4): Results part: added the opening requests. Through the API they close applications, shortlist A01–A03, generate the draft, move A02 and A03 to `room-b105`, save and confirm (the confirmed timetable of `04-scheduling.md`, which `05-interviewer.md` and the notifications examples here show), then submit the assessments of A01 as `int-content` and of A02 as `int-comms` (as in `05-interviewer.md`). The assessment's `submittedAt` and the final results' `recordedAt` are server times, shown as `"…"` (were fixed times of 2026-12-02). The notifications part (`GET`/`PATCH /api/me/notifications` and the Applicant view after publication) is unchanged. No endpoint, field, status or error code changed. Why: PA#4 runs each contract file alone on a fresh seed (tasks.md T013, T056).
 - 2026-11-21 (PA#4): Added the PA#4 starting state (confirmed schedule and assessments of A01 and A02 created through the API first; opening requests still to be written by the file's owners, tasks.md T013). Notifications are in-app only (product-owner answer Q-05). Why: PA#4 runs each contract file on a fresh seed.
 - 2026-11-19: The `GET /api/me/applications` example now ends each item with `…`; the mock also returns `campaignId`, `campaignName` and `submittedAt`, which the example did not show.

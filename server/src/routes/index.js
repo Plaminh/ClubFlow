@@ -9,6 +9,7 @@ import meInterviewsRouter from './me-interviews.routes.js';
 import interviewerRouter from './interviewer.routes.js';
 import notificationRouter from './notification.routes.js';
 import reviewRouter from './review.routes.js';
+import resultRouter from './result.routes.js';
 import scheduleRouter from './schedule.routes.js';
 
 // Mounts one router per screen area and nothing else: no endpoint, check or SQL lives here.
@@ -25,6 +26,7 @@ router.use('/health', healthRouter);
 router.use('/campaigns', campaignRouter);
 router.use('/campaigns', reviewRouter);
 router.use('/campaigns', scheduleRouter);
+router.use('/campaigns', resultRouter);
 router.use('/auth', authRouter);
 router.use('/me', profileRouter);
 router.use('/me', applicantRouter);

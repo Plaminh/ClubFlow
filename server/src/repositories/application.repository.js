@@ -135,14 +135,24 @@ export async function findCvForDownload(applicationId, { id: userId, role }, db 
 
 // C6 (docs/api/02-public-applicant.md): only the Applicant's own summary fields. The full C5
 // selection above is not used here, so private notes, CV metadata and the student snapshot
-// cannot reach an Applicant through this query.
+// cannot reach an Applicant through this query. The interview joins only once the schedule is
+// confirmed and the result only once it is published (T056).
+const LOCAL_TIME = `'YYYY-MM-DD"T"HH24:MI:SS"+07:00"'`;
+const local = (column) => `to_char(${column} AT TIME ZONE 'Asia/Ho_Chi_Minh', ${LOCAL_TIME})`;
 const MY_APPLICATION_SELECT = `
   SELECT a.id, a.campaign_id, c.name AS campaign_name, a.position_id, p.name AS position_name,
          to_char(a.submitted_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD"T"HH24:MI:SS"+07:00"') AS submitted_at,
-         a.screening_status
+         a.screening_status,
+         i.id AS interview_id, ${local('i.starts_at')} AS interview_start,
+         ${local('i.ends_at')} AS interview_end, r.name AS room_name,
+         f.decision, ${local('f.published_at')} AS result_published_at
   FROM applications a
   JOIN campaigns c ON c.id = a.campaign_id
-  JOIN positions p ON p.id = a.position_id AND p.campaign_id = a.campaign_id`;
+  JOIN positions p ON p.id = a.position_id AND p.campaign_id = a.campaign_id
+  LEFT JOIN schedules sc ON sc.campaign_id = a.campaign_id AND sc.status = 'confirmed'
+  LEFT JOIN interviews i ON i.application_id = a.id AND sc.campaign_id IS NOT NULL
+  LEFT JOIN rooms r ON r.id = i.room_id
+  LEFT JOIN final_results f ON f.application_id = a.id AND f.published_at IS NOT NULL`;
 
 export async function listByApplicant(applicantId, campaignId, db = pool) {
   const { rows } = await db.query(
@@ -187,10 +197,15 @@ export function toMyApplicationDto(row) {
     positionName: row.position_name,
     submittedAt: row.submitted_at,
     screeningStatus: row.screening_status,
-    // shortcut: schedule confirmation (T055) and final results (T056) are not stored yet, so
-    // both stay null; join them here once those tables exist.
-    confirmedInterview: null,
-    result: null,
+    confirmedInterview: row.interview_id
+      ? {
+          interviewId: row.interview_id,
+          start: row.interview_start,
+          end: row.interview_end,
+          roomName: row.room_name,
+        }
+      : null,
+    result: row.decision ? { decision: row.decision, publishedAt: row.result_published_at } : null,
   };
 }
 
