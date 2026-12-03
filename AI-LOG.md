@@ -1935,3 +1935,24 @@ By hand: Not recorded at the time; the owner reviews the work before the commit 
 Verified: Focused `review.test.js`, `my-applications.test.js`, `interviews.test.js` and `notifications.test.js`: 4 files, 65 tests passed. Full `npm test` in `server/`: 28 files, 219 tests passed (base 213). Root `npm run lint`, `npm run format:check` and `git diff --check` clean. These tests pass on their first run because T04A is retroactive; no production guard was weakened to force a red run.
 
 Limitations: The tests prove the current guards with the chosen payloads, not every possible encoding. `positionId` injection answers `200` with an empty page (the contract does not require position existence), while `campaignId`/`unreadOnly` answer `400 INVALID_QUERY`; both are asserted as current contract behaviour. The C7 changes touch Hoàng's file and were reviewed against the existing C7 tests without changing C7 production logic.
+
+---
+
+## 2026-12-04 - PA#4 T056 - final results, assessment view and publication
+
+Tool: Claude Code (Claude Sonnet 5.5).
+
+Asked for: Read GitHub issue #19 (T056 `090` final results; C11 results and publish, R8), create `feature/t056` from `origin/feature/pa4`, implement it, open no pull request, and explain how to test it.
+
+Kept: Contract commit first (`docs/api/06-results-notifications.md` `## Changes` line: before confirmation the workspace has `rows: []`; check order of `PUT final-result`; notification `createdAt` equals `publishedAt`; those two fixed 13:20 examples became `"…"`). Red test commit `server/test/integration/api/results.test.js` (23 tests named `R8 …`). Then `server/migrations/090-final-results.sql`, `result.repository.js`, `result.service.js`, `result.controller.js`, `result.validators.js`, `result.routes.js` (mounted at `/campaigns`), `notification.repository.js` `insertMany` and `notification.service.js` `createResultNotices` (same transaction client), and `application.repository.js` filling `confirmedInterview` (confirmed schedule only) and `result` (published only) for `GET /api/me/applications`.
+
+Changed: The test helper first skipped the contract's two `PATCH` calls that move A02 and A03 to `room-b105`, so the published-result test failed on `roomName`; the helper was corrected to follow the contract's opening requests. The test expectations were not loosened. `tasks.md` ticks T056, `BACKEND.md` gets a `final_results` row, an R8 (results) row, a T056 check and drops three "not done" rows this work closes.
+
+Rejected: Seeding results (the seed has none by contract). A second `/results` route file per endpoint. Any change to the client: `client/src/services/resultService.js` already calls these endpoints.
+
+By hand: Not recorded at the time; the owner reviews the work before the pull request.
+
+Verified: Red run: 23 of 23 failed with `404` for the missing endpoints. Green run: full `npm test` in `server/`: 29 files, 242 tests passed (base 28 files, 219). Root `npm run lint` and `npm run format:check` clean.
+
+Limitations: The migration file name `090-final-results.sql` was not agreed with Nguyệt in chat; rename before merging if they use another name. `GET /api/me/applications` now also returns `confirmedInterview` (T055 left it `null`); this touches Nguyệt's C6 query. Tests run against `DATABASE_URL` because `server/.env` has no `TEST_DATABASE_URL`, so `npm test` resets the dev database.
+
