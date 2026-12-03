@@ -46,7 +46,7 @@ The seed gives A01 the Executive-only private note `Internal screening note: str
 | R7 Confirmation is atomic and locks the schedule | `server/src/services/schedule.service.js` (`confirmSchedule`: one transaction under the campaign row lock; `409 SCHEDULE_ALREADY_CONFIRMED` first, then `409 SCHEDULE_NOT_READY` with `details.conditions` unless `APPLICATIONS_CLOSED`, `ALL_REVIEWED`, `DRAFT_SAVED`, `ALL_ASSIGNED` and `NO_CONFLICTS` all hold; then one `UPDATE schedules` in `schedule.repository.js` (`markConfirmed`), so every row is confirmed together or none is). The lock: `schedule.service.js` (`refuseConfirmed`: generate, row edit and save answer `409 SCHEDULE_CONFIRMED`), `server/src/services/review.service.js` (`refuseConfirmed`: note and decision answer `409 SCHEDULE_CONFIRMED`, detail `locked: true`), `server/src/services/campaign.service.js` (`editableCampaign`: campaign edit, position removal and interview setup answer `409 CAMPAIGN_CONFIRMED`; `closeApplications` answers `409 CAMPAIGN_LOCKED`; the view shows `locked: true`, `lockReason: scheduleConfirmed`) | `server/test/integration/api/schedule-confirm.test.js`: `R7 confirm with an unsaved or unassigned draft returns 409 SCHEDULE_NOT_READY`, `R7 confirm with a conflict names the applications that block it`, `R7 confirm before applications are closed and reviewed, or before any draft, returns 409 SCHEDULE_NOT_READY`, `R7 confirm on a saved draft with every application assigned and no conflict returns 200 and every row is confirmed`, `R7 a second confirm returns 409 SCHEDULE_ALREADY_CONFIRMED`, `R7 two confirmations sent at once: one is confirmed, the other is refused`, `R7 only the executive confirms, and an unknown campaign is 404`, `R7 generating after confirmation returns 409 SCHEDULE_CONFIRMED`, `R7 a screening decision or private note after confirmation returns 409 SCHEDULE_CONFIRMED`, `R7 editing the campaign, removing a position, changing the interview setup or closing applications after confirmation returns 409`, `R7 the campaign view shows the confirmed lock` |
 | R8 An assessment belongs to the assigned Interviewer, only after the schedule is confirmed, and only once | `server/src/routes/interviewer.routes.js` (`authenticate`, `requireRole('interviewer')`), `server/src/services/assessment.service.js` (the interviewer id comes from the token; an unknown or unassigned interview is `404 INTERVIEW_NOT_FOUND`, then `409 SCHEDULE_NOT_CONFIRMED`, then `409 ASSESSMENT_ALREADY_SUBMITTED`), `server/src/repositories/assessment.repository.js` (`findAssignedInterview` filters on `interviewer_id`; `insertAssessment` uses `ON CONFLICT (interview_id) DO NOTHING`), and `server/migrations/080-assessments.sql` (`UNIQUE (interview_id)`, `notes` 1-2000 characters) | `server/test/integration/api/assessments.test.js`: `R8 the assigned interviewer submits one assessment after confirmation`, `R8 an assessment before confirmation returns 409 SCHEDULE_NOT_CONFIRMED`, `R8 a second assessment for the same interview returns 409 ASSESSMENT_ALREADY_SUBMITTED`, `R8 two assessments sent at once: one is accepted and the other refused`, `R8 an interviewer not assigned to the interview gets 404 INTERVIEW_NOT_FOUND`, `R8 only an interviewer may submit and a token is required`, `R8 notes are required, trimmed, and at most 2000 characters`, `R8 recommendation is optional pass, fail, or null`, `R8 the interviewer id comes from the token, not the request body`, `R8 a refused duplicate leaves the stored assessment unchanged` |
 | S1 Search, filter and sort never build SQL from request text (Executive review, C7) | `server/src/validators/review.validators.js` (`sort` and `status` are closed lists: anything else is `400 INVALID_QUERY`) and `server/src/repositories/review.repository.js` (values only in `$1`–`$6` placeholders; `sort` only picks one of two fixed `ORDER BY` clauses; LIKE wildcards in `search` are escaped) | `server/test/integration/api/review.test.js`: `S1 sort by an unknown field returns 400`, `S1 an injection string in search returns no extra rows`, `S1 an injection string in a filter returns no extra rows` |
-| S4 An Applicant sees only their own applications; private notes and submission details stay hidden. Executive review endpoints answer only for the campaign in the path, and only to the Executive | `server/src/routes/applicant.routes.js`, `server/src/services/application.service.js`, and `server/src/repositories/application.repository.js` (`listByApplicant`, `toMyApplicationDto`); `server/src/routes/review.routes.js` (`requireRole('executive')`) and `server/src/repositories/review.repository.js` (every query has `campaign_id = $n`) | `server/test/integration/api/my-applications.test.js`: `S4 lists only the authenticated applicant applications in contract order`, `S4 hides another applicant's applications`, `S4 never exposes the seeded private screening note or private snapshot fields`; `server/test/integration/api/review.test.js`: `S4 an application of another campaign returns 404 and nothing changes`, `S4 an unknown application returns 404 APPLICATION_NOT_FOUND`, `S4 applicants and interviewers get 403 and never the note on A01`, `S4 without a token every review endpoint returns 401` |
+| S4 An Applicant sees only their own applications; private notes and submission details stay hidden. Executive review endpoints answer only for the campaign in the path, and only to the Executive | `server/src/routes/applicant.routes.js`, `server/src/services/application.service.js`, and `server/src/repositories/application.repository.js` (`listByApplicant`, `toMyApplicationDto`); `server/src/routes/review.routes.js` (`requireRole('executive')`) and `server/src/repositories/review.repository.js` (every query has `campaign_id = $n`); `server/src/routes/me-interviews.routes.js` and `server/src/routes/interviewer.routes.js` (`authenticate`, `requireRole('interviewer')`), `server/src/services/interview.service.js` and `server/src/repositories/interview.repository.js` (both queries filter on `i.interviewer_id = $2` and require `s.status = 'confirmed'`, and the detail never selects `private_note`) | `server/test/integration/api/my-applications.test.js`: `S4 lists only the authenticated applicant applications in contract order`, `S4 hides another applicant's applications`, `S4 never exposes the seeded private screening note or private snapshot fields`; `server/test/integration/api/review.test.js`: `S4 an application of another campaign returns 404 and nothing changes`, `S4 an unknown application returns 404 APPLICATION_NOT_FOUND`, `S4 applicants and interviewers get 403 and never the note on A01`, `S4 without a token every review endpoint returns 401`; `server/test/integration/api/interviews.test.js`: `S4 list is interviewer-only and needs a token`, `S4 detail is interviewer-only and needs a token`, `S4 returns the permitted interview, student, statement and CV metadata`, `S4 the detail of the other assigned interviewer is its own row`, `S4 never exposes the Executive private note`, `S4 an interview assigned to someone else is 404 INTERVIEW_NOT_FOUND`, `S4 an unknown interview is 404 INTERVIEW_NOT_FOUND` |
 | S5 CV must be a PDF of at most 5 MiB and use a server-made storage name | `server/src/middleware/applicationUpload.middleware.js`, `server/src/validators/application.validators.js`, and `server/src/services/application.service.js` | `server/test/integration/api/applications.test.js`: `S5 rejects bytes without the PDF signature even when the MIME type claims PDF`, `S5 enforces the 5 MiB upload limit`, `S5 requires exactly one CV file` |
 
 ### R1 check
@@ -413,6 +413,80 @@ Content-Type: application/json
 
 `int-comms` asking for `int-A01` gets `404 INTERVIEW_NOT_FOUND`; `int-content` asking for `int-A03` gets the same. Before `POST …/schedule/confirm`, the assigned interviewer gets `409 SCHEDULE_NOT_CONFIRMED`.
 
+### C10 check (Interviewer workspace)
+
+On the same confirmed schedule as R8, `int-content` lists and opens only the interview assigned to them; `int-comms` lists A02 and A03 and never A01. `completed` is `true` for every returned interview: R8 allows an assessment as soon as the schedule is confirmed, so the field is the client's assessable gate and is never compared with `APP_TODAY`. The optional `campaignId` defaults to the current published campaign; an unknown id is `400 INVALID_QUERY`. Before confirmation the list answers `interviews: []` with `scheduleConfirmed: false`, and the detail answers `404 INTERVIEW_NOT_FOUND`.
+
+```http
+GET /api/me/interviews?campaignId=cmp-2026-hk1 HTTP/1.1
+Authorization: Bearer {{token:int-content}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "scheduleConfirmed": true,
+  "campaignId": "cmp-2026-hk1",
+  "campaignName": "ClubFlow 2026 Recruitment",
+  "interviewDate": "2026-12-02",
+  "interviews": [
+    {
+      "interviewId": "int-A01",
+      "applicationId": "A01",
+      "applicantName": "Nguyen Minh Anh",
+      "positionId": "pos-content",
+      "positionName": "Content",
+      "start": "2026-12-02T09:00:00+07:00",
+      "end": "2026-12-02T09:30:00+07:00",
+      "roomId": "room-a201",
+      "roomName": "A-201",
+      "completed": true,
+      "assessmentSubmitted": false
+    }
+  ]
+}
+```
+
+```http
+GET /api/interviews/int-A01 HTTP/1.1
+Authorization: Bearer {{token:int-content}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "interviewId": "int-A01",
+  "applicationId": "A01",
+  "applicantName": "Nguyen Minh Anh",
+  "positionId": "pos-content",
+  "positionName": "Content",
+  "start": "2026-12-02T09:00:00+07:00",
+  "end": "2026-12-02T09:30:00+07:00",
+  "roomId": "room-a201",
+  "roomName": "A-201",
+  "completed": true,
+  "student": {
+    "name": "Nguyen Minh Anh",
+    "studentId": "26DEMO0142",
+    "email": "minh.anh@demo.example",
+    "faculty": "Information Technology",
+    "year": "Year 2"
+  },
+  "availabilityText": "09:00-10:00, 10:00-11:00",
+  "sop": "I want to create clear and useful content for new club members.",
+  "cv": { "fileName": "cv.pdf", "sizeBytes": 84, "downloadPath": "/api/applications/A01/cv" },
+  "assessment": null
+}
+```
+
+`int-comms` asking for `int-A01`, and `int-content` asking for `int-A02`, both get `404 INTERVIEW_NOT_FOUND`, as does an unknown id. The detail never contains the seed's Executive private note.
+
 ### S1 check (Executive review)
 
 An unknown sort field is refused; an injection string in the search matches nothing:
@@ -460,5 +534,6 @@ To be written (T061).
 | What | Why | Done by |
 | --- | --- | --- |
 | `GET /api/me/applications` still returns `confirmedInterview: null` and `result: null`. | The contract shows no shape for `confirmedInterview` (every example is `null`), so T055 stores the confirmation but does not invent one; results are not stored yet. | The contract owner (shape of `confirmedInterview`), T056 |
-| `GET /api/me/interviews` and `GET /api/interviews/{id}` are not implemented, so the `assessment` and `assessmentSubmitted` fields are not exposed. | T047 owns the interviewer list and detail. T048 stores the assessment and its POST works on the interview ids that confirmation creates. | T047 |
+| The CV endpoint behind `cv.downloadPath` (`GET /api/applications/{id}/cv`) is not in `feature/pa4` yet. | T047 returns the contract's `downloadPath` string only; the PDF bytes come from T046's endpoint, which is an open, unmerged PR. | T046 (merge) |
+| `docs/api/05-interviewer.md` still lacks the T013 opening requests its starting state names. | The file describes the state but the owner has not written the requests; `docs/api/` is outside T047's authorized files, so the integration test replicates the 04-scheduling flow instead. | Contract owner |
 | The Executive assessment view (`GET …/applications/{id}/assessment`) and Final Results are not implemented. | T056 owns `090`, the assessment view, final results and publication. T048's assessment stays independent and creates no result. | T056 |

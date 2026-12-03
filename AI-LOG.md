@@ -1855,3 +1855,23 @@ By hand: Not recorded at the time; the owner reviews the commits before the pull
 Verified: The focused file: 10 of 10 passed, including the two added regression tests that the token's interviewer id wins over a body `interviewerId`, and that a refused duplicate leaves the stored `notes`, `recommendation` and `submitted_at` unchanged. Full `npm test` in `server/` on `clubflow_test`: 24 files, 170 passed (160 before). Root `npm run lint`, `npm run format:check` and `git diff --check` clean.
 
 Limitations: `GET /api/me/interviews` and `GET /api/interviews/{id}` (T047) are still missing, so the `assessment`/`assessmentSubmitted` fields are not exposed; the Executive assessment view and Final Result are T056. The client's `canAssess` still requires `completed`, which T047 must define consistently with R8.
+
+---
+
+## 2026-12-02 - PA#4 T047 - C10 interviewer workspace (S4)
+
+Tool: OpenCode (DeepSeek V4.1 Flash Free).
+
+Asked for: Read T047 and the `05` contract, confirm the dependencies and authorized files, then implement `GET /api/me/interviews` and `GET /api/interviews/{interviewId}` on `feature/t047-my-interviews` from `origin/feature/pa4` at `2093956`, without changing the contract, the client, T046 or T056; write the Supertest tests red first and update `tasks.md`, `BACKEND.md` and `AI-LOG.md`.
+
+Kept: the red test file `server/test/integration/api/interviews.test.js` (15 tests; all failed because neither route existed, for example `NOT_FOUND` instead of `INTERVIEW_NOT_FOUND`), then `interview.repository.js` (`listConfirmedAssigned`, `findAssignedDetail`; both filter on `interviewer_id = $2` and require `s.status = 'confirmed'`, and the detail never selects `private_note`), `interview.service.js` (the contract DTOs, `availabilityText` from the campaign slots, an optional `campaignId` defaulting to the current published campaign), `interview.controller.js`, `interview.validators.js`, `me-interviews.routes.js` mounted at `/me`, and the detail `GET /:interviewId` added to `interviewer.routes.js` reusing `interviewParams`. The interviewer id always comes from `req.user.id`.
+
+Changed: `completed` is `true` for every returned confirmed, assigned interview. R8 permits the assessment once the schedule is confirmed, and the client's `canAssess` gate must agree (T048 left this to T047), so the field is not compared with `APP_TODAY`; this is recorded in the C10 check in `BACKEND.md`. Unknown, unauthorized and draft-schedule interviews all answer the same `404 INTERVIEW_NOT_FOUND`, so the response does not reveal that an interview exists (README, Access Rule). An unknown `campaignId` is `400 INVALID_QUERY`, the C6 pattern. `docs/api/05-interviewer.md` still lacks the T013 opening requests, so the test builds the same state with the 04-scheduling calls instead.
+
+Rejected: Making T047 depend on the unmerged T046 PR: the detail only returns the contract's `cv.downloadPath` string, so the CV bytes are not needed. Putting the list in `interviewer.routes.js`: its `/me/interviews` path differs from the `/interviews` mount, so it has its own router. Adding `assessmentSubmitted` to the detail or `availabilityText` to the list: the contract includes them on one endpoint only. Editing `docs/api/`.
+
+By hand: Not recorded at the time; the owner reviews the work before the commit and pull request.
+
+Verified: The focused file: 15 of 15 passed (red first). Full `npm test` in `server/`: 25 files, 185 passed (base 24 files, 170). Root `npm run lint` and `npm run format:check` clean after formatting three new files with Prettier; `git diff --check` clean.
+
+Limitations: `GET /api/applications/{id}/cv` (T046) is not in `feature/pa4`, so `downloadPath` is a string until that PR merges. `docs/api/05-interviewer.md` still has no opening requests. The Executive assessment view and final results are T056. No commit, push or PR was made.
