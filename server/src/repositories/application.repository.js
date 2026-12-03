@@ -97,6 +97,42 @@ export async function findById(id, db) {
   return rows[0] ?? null;
 }
 
+// T046 (docs/api/03-review-files.md): the CV of one application, only when the token owner may
+// read it. The interview branch also needs the campaign's confirmed schedule (C9/T055); every
+// other case returns no row, so the service answers the same 404 without revealing the record.
+export async function findCvForDownload(applicationId, { id: userId, role }, db = pool) {
+  if (role === 'executive') {
+    const { rows } = await db.query(
+      'SELECT cv_storage_name, cv_file_name FROM applications WHERE id = $1',
+      [applicationId],
+    );
+    return rows[0] ?? null;
+  }
+
+  if (role === 'applicant') {
+    const { rows } = await db.query(
+      `SELECT cv_storage_name, cv_file_name FROM applications
+       WHERE id = $1 AND applicant_id = $2`,
+      [applicationId, userId],
+    );
+    return rows[0] ?? null;
+  }
+
+  if (role === 'interviewer') {
+    const { rows } = await db.query(
+      `SELECT a.cv_storage_name, a.cv_file_name
+       FROM applications a
+       JOIN interviews i ON i.application_id = a.id AND i.interviewer_id = $2
+       JOIN schedules s ON s.campaign_id = i.campaign_id AND s.status = 'confirmed'
+       WHERE a.id = $1`,
+      [applicationId, userId],
+    );
+    return rows[0] ?? null;
+  }
+
+  return null;
+}
+
 // C6 (docs/api/02-public-applicant.md): only the Applicant's own summary fields. The full C5
 // selection above is not used here, so private notes, CV metadata and the student snapshot
 // cannot reach an Applicant through this query.

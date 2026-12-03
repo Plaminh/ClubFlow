@@ -1855,3 +1855,21 @@ By hand: Not recorded at the time; the owner reviews the commits before the pull
 Verified: The focused file: 10 of 10 passed, including the two added regression tests that the token's interviewer id wins over a body `interviewerId`, and that a refused duplicate leaves the stored `notes`, `recommendation` and `submitted_at` unchanged. Full `npm test` in `server/` on `clubflow_test`: 24 files, 170 passed (160 before). Root `npm run lint`, `npm run format:check` and `git diff --check` clean.
 
 Limitations: `GET /api/me/interviews` and `GET /api/interviews/{id}` (T047) are still missing, so the `assessment`/`assessmentSubmitted` fields are not exposed; the Executive assessment view and Final Result are T056. The client's `canAssess` still requires `completed`, which T047 must define consistently with R8.
+
+## 2026-12-02 - PA#4 T046 - CV download (S4, S5)
+
+Tool: OpenCode (DeepSeek V4.1 Flash Free).
+
+Asked for: Implement T046 `GET /api/applications/{applicationId}/cv` on `feature/t046-cv-download` from `origin/feature/pa4` at `2093956`, after the read-only audit: owner Applicant, Executive, or assigned Interviewer after confirmation; `404 APPLICATION_NOT_FOUND` for unknown, unauthorized or missing file; `401 INVALID_TOKEN` without a token; PDF with explicit type, `nosniff` and a safe inline `Content-Disposition`. No migration, client or contract change, and no T044/T045 behaviour change.
+
+Kept: the contract as written. `server/src/repositories/application.repository.js` gets one additive `findCvForDownload` query with a fixed branch per role (request data only in `$1`/`$2`): executive by id, applicant by id and `applicant_id`, interviewer through `interviews` and a confirmed `schedules` row. `server/src/services/application.service.js` (`getApplicationCv`) turns no row, a storage name that resolves outside `UPLOAD_DIR`, and a missing or unreadable file into the same `404 APPLICATION_NOT_FOUND`. `server/src/controllers/application.controller.js` (`downloadApplicationCv`) sets `application/pdf`, `nosniff`, `Cache-Control: private, no-store` and `inline; filename="…"`, removing quotes, backslashes and control characters and adding the RFC 5987 form only for a non-ASCII name. `server/src/routes/application.routes.js` adds `GET /:applicationId/cv` with `authenticate` only; `server/src/validators/application.validators.js` adds the 1-64 character id schema. `server/test/integration/api/application-cv.test.js` covers the audited cases, including a saved but unconfirmed draft whose `int-A01` row already has `iv-giahuy`.
+
+Changed: One test expectation was wrong on the first run (an unsafe name also produced `filename*`); the header now adds `filename*` only for a non-ASCII name, and the test asserts the ASCII fallback for the CR/LF case. A follow-up review added the saved-but-unconfirmed draft test and the `private, no-store` cache header; removing `s.status = 'confirmed'` from the interviewer query made that test answer 200 instead of 404 (checked once, line restored). No existing route, select, DTO, test or contract was modified.
+
+Rejected: `requireRole` on the route (every role may ask; a `403` would contradict the contract's `401`/`404` only), `res.download()` (it forces `attachment`), trusting `cv_file_name` in the header, and a migration (the columns already exist).
+
+By hand: Not recorded at the time; the owner reviews the commits before the pull request.
+
+Verified: Focused file `server/test/integration/api/application-cv.test.js`: 13 of 13 passed. Full `npm test` in `server/` on `clubflow_test`: 25 files, 183 passed (24/170 before). Root `npm run lint`, `npm run format:check` and `git diff --check` clean.
+
+Limitations: Tests must run with `TEST_DATABASE_URL` set, because they wipe the database. `GET /api/me/interviews` and `GET /api/interviews/{id}` (T047) are still missing, so the interviewer screens cannot yet surface `cv.downloadPath`; the server route works for the seeded interview ids.
