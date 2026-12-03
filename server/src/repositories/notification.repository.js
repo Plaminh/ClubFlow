@@ -42,3 +42,17 @@ export async function markAllRead(accountId, db = pool) {
     [accountId],
   );
 }
+
+// T056: one notification per published result, created in the publication's transaction. The
+// UNIQUE application_id makes a repeated insert for the same application a no-op. created_at
+// takes the transaction's NOW(), which equals the result's published_at.
+export async function insertMany(items, db) {
+  for (const item of items) {
+    await db.query(
+      `INSERT INTO notifications (id, application_id, account_id, message)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (application_id) DO NOTHING`,
+      [item.id, item.applicationId, item.accountId, item.message],
+    );
+  }
+}

@@ -46,6 +46,21 @@ async function shortlistAndConfirm() {
     ).toBe(200);
   }
   expect((await post('/schedule/draft/generate').send(SETTINGS)).status).toBe(200);
+  // The contract moves A02 and A03 to room-b105 (A02 09:30, A03 10:00, both with iv-comms).
+  for (const [id, time] of [
+    ['A02', '09:30'],
+    ['A03', '10:00'],
+  ]) {
+    const edit = await request(app)
+      .patch(`${CAMPAIGN}/schedule/draft/rows/${id}`)
+      .set('Authorization', as('exec'))
+      .send({
+        start: `2026-12-02T${time}:00+07:00`,
+        interviewerId: 'iv-comms',
+        roomId: 'room-b105',
+      });
+    expect(edit.status).toBe(200);
+  }
   expect((await post('/schedule/draft/save')).body.canConfirm).toBe(true);
   expect((await post('/schedule/confirm')).status).toBe(200);
 }
