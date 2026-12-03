@@ -1915,3 +1915,23 @@ By hand: Not recorded at the time; the owner reviews the work before the commit 
 Verified: Focused `server/test/integration/api/notifications.test.js` (13 tests) and `server/test/db/notifications.test.js` (2 tests): 15 of 15 passed, after the red run failed with `404` for the missing routes. Full `npm test` in `server/`: 28 files, 213 passed (base 26 files, 198). Root `npm run lint` clean; `npm run format:check` clean after Prettier formatted the new integration test; `git diff --check` clean. Migration `085` sorts after `080` and before `090`, and `server/test/db/seed.test.js` compares the applied filenames with the directory listing, so it covers the new file automatically.
 
 Limitations: Publication does not exist yet, so the integration tests insert the contract's notification rows directly; when T056 lands, its publish endpoint should be exercised end-to-end. Equal `createdAt` values are ordered by `id DESC`, which reproduces the contract example. The seed has no notification by design. No contract, client, seed or T056 file was changed.
+
+---
+
+## 2026-12-03 - PA#4 T04A - S1 search/filter/sort regression tests
+
+Tool: OpenCode (DeepSeek V4.1 Flash Free).
+
+Asked for: Implement T04A on `test/t04a-s1-search-filter-sort` from `origin/feature/pa4` at `d45cde7`: add `S1`-named HTTP regression tests for every search, filter and sort query parameter, using `snapshotDatabase()` to prove malicious values do not mutate data. Only the four integration test files plus `tasks.md`, `BACKEND.md` and `AI-LOG.md`; no production, contract, migration, seed, client or T056 change.
+
+Kept: `server/test/integration/api/review.test.js` gains `S1 positionId injection returns no extra rows and keeps campaign statistics` (list and CSV, campaign stats, positive `pos-comms` control) and `S1 injection in search or positionId cannot change campaign statistics or stored data` (`snapshotDatabase()` equality plus A01 status/note). `server/test/integration/api/my-applications.test.js` gains `S1 campaignId injection cannot broaden the list or reveal another applicant` (400 for injection strings, snapshot equality, `studentA`/`studentB` positive controls). `server/test/integration/api/interviews.test.js` gains `S1 campaignId injection cannot broaden the interviewer list` after a confirmed schedule (400, snapshot equality, `int-content`/`int-comms` visibility). `server/test/integration/api/notifications.test.js` gains `S1 unreadOnly injection is refused and GET never mutates readAt` (400 with `fieldErrors.unreadOnly`, snapshot equality around a valid GET) and `S1 unreadOnly filter stays inside the authenticated applicant`.
+
+Changed: the four test files only, each adding `snapshotDatabase` to its `helpers/db.js` import. `tasks.md` marks T04A `[x]`. `BACKEND.md` broadens the S1 row from C7-only to C7 + C6/C10 `campaignId` + T049 `unreadOnly`, with the new test names. `AI-LOG.md` records this entry. No existing test was removed or weakened.
+
+Rejected: Changing production SQL or validators: the audit found the existing `$n` placeholders, closed `sort`/`status`/`unreadOnly` lists, LIKE escaping and campaign-existence checks already correct, so T04A is regression coverage only. A new standalone `server/test/security/S1-*.test.js`: reusing the four files keeps their seed/confirmed-schedule/notification fixtures instead of duplicating setup. Asserting `fieldErrors.campaignId` for an unknown campaign: the service-level `INVALID_QUERY` carries no `fieldErrors`, so the test asserts only status and code.
+
+By hand: Not recorded at the time; the owner reviews the work before the commit and pull request.
+
+Verified: Focused `review.test.js`, `my-applications.test.js`, `interviews.test.js` and `notifications.test.js`: 4 files, 65 tests passed. Full `npm test` in `server/`: 28 files, 219 tests passed (base 213). Root `npm run lint`, `npm run format:check` and `git diff --check` clean. These tests pass on their first run because T04A is retroactive; no production guard was weakened to force a red run.
+
+Limitations: The tests prove the current guards with the chosen payloads, not every possible encoding. `positionId` injection answers `200` with an empty page (the contract does not require position existence), while `campaignId`/`unreadOnly` answer `400 INVALID_QUERY`; both are asserted as current contract behaviour. The C7 changes touch Hoàng's file and were reviewed against the existing C7 tests without changing C7 production logic.

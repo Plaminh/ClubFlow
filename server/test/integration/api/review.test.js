@@ -1,6 +1,6 @@
 import request from 'supertest';
 import app from '../../../src/app.js';
-import { resetDatabase } from '../../helpers/db.js';
+import { resetDatabase, snapshotDatabase } from '../../helpers/db.js';
 import { tokenForSeedUser } from '../../helpers/tokens.js';
 
 // docs/api/03-review-files.md (C7): the Executive application review. Every test starts from
@@ -378,6 +378,55 @@ describe('S1 search, filter and sort in the executive review', () => {
     expect(object.status).toBe(200);
     expect(object.body.stats.isFiltered).toBe(false);
     expect(object.body.total).toBe(3);
+  });
+
+  it('S1 positionId injection returns no extra rows and keeps campaign statistics', async () => {
+    for (const positionId of ["' OR '1'='1", "'; DROP TABLE applications; --", '%', '_', '\\']) {
+      const response = await list({ positionId });
+
+      expect(response.status, positionId).toBe(200);
+      expect(response.body.items, positionId).toEqual([]);
+      expect(response.body.total, positionId).toBe(0);
+      expect(response.body.stats, positionId).toEqual({
+        campaign: ALL_PENDING,
+        filtered: EMPTY,
+        isFiltered: true,
+      });
+
+      const exported = await csv({ positionId });
+      expect(exported.status, positionId).toBe(200);
+      expect(exported.text.trim().split('\n'), positionId).toHaveLength(1);
+    }
+
+    // Positive control: a real position still filters.
+    const real = await list({ positionId: 'pos-comms', sort: 'oldest' });
+    expect(real.status).toBe(200);
+    expect(real.body.items.map((item) => item.id)).toEqual(['A02', 'A03']);
+  });
+
+  it('S1 injection in search or positionId cannot change campaign statistics or stored data', async () => {
+    const before = await snapshotDatabase();
+    const queries = [
+      { search: "' OR '1'='1" },
+      { search: "'; UPDATE applications SET screening_status = 'shortlisted'; --" },
+      { positionId: "'; UPDATE applications SET private_note = 'pwned'; --" },
+      { positionId: "'; DROP TABLE applications; --" },
+    ];
+
+    for (const query of queries) {
+      const response = await list(query);
+      const label = JSON.stringify(query);
+
+      expect(response.status, label).toBe(200);
+      expect(response.body.items, label).toEqual([]);
+      expect(response.body.stats.campaign, label).toEqual(ALL_PENDING);
+    }
+
+    expect(await snapshotDatabase()).toEqual(before);
+    expect((await detail('A01')).body).toMatchObject({
+      screeningStatus: 'pendingReview',
+      privateNote: SEED_NOTE,
+    });
   });
 });
 
