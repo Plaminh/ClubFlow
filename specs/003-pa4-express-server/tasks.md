@@ -106,7 +106,7 @@ Order of work that follows from it: Hoàng starts with `020`–`030`, Nguyệt w
 - [x] T047 C10 `GET /api/me/interviews`, `GET /api/interviews/{id}` — **S4**, no screening note
 - [x] T048 `080` assessments; `POST /api/interviews/{id}/assessment` — **R8** (assigned interviewer, once, after confirmation)
 - [x] T049 `085` notifications; `GET`/`PATCH /api/me/notifications`
-- [ ] T04A **S1** tests for every search, filter and sort parameter in these endpoints
+- [x] T04A **S1** tests for every search, filter and sort parameter in these endpoints
 
 ## Phase 5 — Executive screens (Hoàng)
 

@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import app from '../../../src/app.js';
-import { pool, resetDatabase } from '../../helpers/db.js';
+import { pool, resetDatabase, snapshotDatabase } from '../../helpers/db.js';
 import { tokenForSeedUser } from '../../helpers/tokens.js';
 
 // docs/api/06-results-notifications.md, T049. Publication (T056) is the only production creation
@@ -229,5 +229,41 @@ describe('PATCH /api/me/notifications (T049)', () => {
       expect(response.status).toBe(403);
       expect(response.body.code).toBe('ROLE_FORBIDDEN');
     }
+  });
+});
+
+describe('S1 unreadOnly search filter (T049)', () => {
+  it('S1 unreadOnly injection is refused and GET never mutates readAt', async () => {
+    const before = await snapshotDatabase();
+
+    for (const unreadOnly of [
+      "' OR '1'='1",
+      "'; DROP TABLE notifications; --",
+      "true' OR '1'='1",
+    ]) {
+      const response = await list('studentA', `?unreadOnly=${encodeURIComponent(unreadOnly)}`);
+
+      expect(response.status, unreadOnly).toBe(400);
+      expect(response.body.code, unreadOnly).toBe('INVALID_QUERY');
+      expect(response.body.fieldErrors, unreadOnly).toHaveProperty('unreadOnly');
+    }
+
+    // A valid GET is read-only too: it never sets read_at.
+    expect((await list('studentA', '?unreadOnly=true')).status).toBe(200);
+    expect(await snapshotDatabase()).toEqual(before);
+  });
+
+  it('S1 unreadOnly filter stays inside the authenticated applicant', async () => {
+    const mine = await list('studentA', '?unreadOnly=true');
+
+    expect(mine.status).toBe(200);
+    expect(mine.body.items.map(({ id }) => id)).toEqual(['nt-A02', 'nt-A01']);
+    expect(mine.body.items.every((item) => item.accountId === 'ap-minhanh')).toBe(true);
+
+    const theirs = await list('studentB', '?unreadOnly=true');
+
+    expect(theirs.status).toBe(200);
+    expect(theirs.body.items.map(({ id }) => id)).toEqual(['nt-A03']);
+    expect(theirs.body.items.map(({ id }) => id)).not.toContain('nt-A01');
   });
 });

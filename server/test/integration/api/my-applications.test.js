@@ -1,7 +1,7 @@
 import request from 'supertest';
 import app from '../../../src/app.js';
 import { afterAll, beforeAll, beforeEach } from 'vitest';
-import { pool, resetDatabase } from '../../helpers/db.js';
+import { pool, resetDatabase, snapshotDatabase } from '../../helpers/db.js';
 import { tokenForSeedUser } from '../../helpers/tokens.js';
 
 // docs/api/02-public-applicant.md, C6 GET /api/me/applications.
@@ -146,5 +146,29 @@ describe('GET /api/me/applications (C6)', () => {
       expect(response.status).toBe(403);
       expect(response.body.code).toBe('ROLE_FORBIDDEN');
     }
+  });
+});
+
+describe('S1 campaignId search filter (C6)', () => {
+  it('S1 campaignId injection cannot broaden the list or reveal another applicant', async () => {
+    const before = await snapshotDatabase();
+
+    for (const campaignId of ["' OR '1'='1", "'; DROP TABLE applications; --", '%', '_', '\\']) {
+      const response = await list('studentA', `?campaignId=${encodeURIComponent(campaignId)}`);
+
+      expect(response.status, campaignId).toBe(400);
+      expect(response.body.code, campaignId).toBe('INVALID_QUERY');
+    }
+
+    expect(await snapshotDatabase()).toEqual(before);
+
+    // Positive control: the real campaign still narrows the owner's list, and another
+    // applicant never sees A01/A02.
+    expect(
+      (await list('studentA', '?campaignId=cmp-2026-hk1')).body.items.map(({ id }) => id),
+    ).toEqual(['A01', 'A02']);
+    expect(
+      (await list('studentB', '?campaignId=cmp-2026-hk1')).body.items.map(({ id }) => id),
+    ).toEqual(['A03']);
   });
 });

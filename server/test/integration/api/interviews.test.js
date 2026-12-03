@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import app from '../../../src/app.js';
-import { pool, resetDatabase } from '../../helpers/db.js';
+import { pool, resetDatabase, snapshotDatabase } from '../../helpers/db.js';
 import { tokenForSeedUser } from '../../helpers/tokens.js';
 
 // docs/api/05-interviewer.md, C10 (T047): GET /api/me/interviews and
@@ -336,5 +336,29 @@ describe('GET /api/interviews/{interviewId} (T047, C10)', () => {
     const anonymous = await request(app).get('/api/interviews/int-A01');
     expect(anonymous.status).toBe(401);
     expect(anonymous.body.code).toBe('INVALID_TOKEN');
+  });
+});
+
+describe('S1 campaignId search filter (C10)', () => {
+  it('S1 campaignId injection cannot broaden the interviewer list', async () => {
+    await confirmSchedule();
+    const before = await snapshotDatabase();
+
+    for (const campaignId of ["' OR '1'='1", "'; DROP TABLE interviews; --", '%', '_', '\\']) {
+      const response = await get(`/api/me/interviews?campaignId=${encodeURIComponent(campaignId)}`);
+
+      expect(response.status, campaignId).toBe(400);
+      expect(response.body.code, campaignId).toBe('INVALID_QUERY');
+    }
+
+    expect(await snapshotDatabase()).toEqual(before);
+
+    // Positive control: confirmed interviews remain visible only to their own interviewer.
+    const mine = await get('/api/me/interviews?campaignId=cmp-2026-hk1');
+    expect(mine.status).toBe(200);
+    expect(mine.body.interviews.map((item) => item.interviewId)).toEqual(['int-A01']);
+
+    const theirs = await get('/api/me/interviews?campaignId=cmp-2026-hk1', 'int-comms');
+    expect(theirs.body.interviews.map((item) => item.interviewId)).toEqual(['int-A02', 'int-A03']);
   });
 });
