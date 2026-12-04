@@ -1956,3 +1956,23 @@ Verified: Red run: 23 of 23 failed with `404` for the missing endpoints. Green r
 
 Limitations: The migration file name `090-final-results.sql` was not agreed with Nguyệt in chat; rename before merging if they use another name. `GET /api/me/applications` now also returns `confirmedInterview` (T055 left it `null`); this touches Nguyệt's C6 query. Tests run against `DATABASE_URL` because `server/.env` has no `TEST_DATABASE_URL`, so `npm test` resets the dev database.
 
+
+---
+
+## 2026-12-05 - PA#4 hand-in check and fixes (branch `chore/pa4-handin`)
+
+Tool: Claude Code (Claude Sonnet 5.5, then Claude Opus 5.5).
+
+Asked for: List the branches ahead of `feature/pa4` and pull `origin/feature/pa4`; read the PA#4 rubric, the ClubFlow brief and the new `contract-check.mjs` and check the repository against them; then fix every missing item on a separate branch, quickly, without running the tests again (prompts in `brief.md`).
+
+Kept: The check, on a clean clone at `9bf921a` with PostgreSQL 17: `npm ci --ignore-scripts` and `npm test` 242/242; seed twice gives the same rows; probes for sign-in, `alg: none`, S1, S3, S4, S5 all answered as the rubric says; `contract-check` per file on a fresh seed 69/76. Fixes, one commit each: opening requests in `docs/api/05-interviewer.md` with a `## Changes` line (`fe5b6c1`); `BACKEND.md` sections 1, 2, 3 (with `studentC`), 7, 8, the S2 and S3 rows and the R2, R3, S2, S3, S4, S5 checks (`c8d61c6`); `brief.md` as the PA#4 brief (`81ec021`); `SELF_ASSESSMENT_REPORT.md` for PA#4 (`a2b6276`); `tasks.md` ticks (`45f0730`); the lecturer's PA#4 `tools/contract-check.mjs` (`fd12b0b`).
+
+Changed: The assistant first wanted to measure `npm test` on one CPU in a `node:22-slim` container; Claude Code stopped that run because the machine ran low on memory, and the user then asked for the fixes without more test runs. The answer blocks of the new `BACKEND.md` checks show `"…"` for messages that were not captured from a running server.
+
+Rejected: Rewriting the history so the R2, R3 and S5 tests come before their code (a rebuilt history scores as mixed commits); it is recorded in `SELF_ASSESSMENT_REPORT.md` and `BACKEND.md` section 9 instead. Speeding up the tests without a measurement.
+
+By hand: The user asked for the separate branch and for no further test runs.
+
+Verified: No test or server code changed (`git diff feature/pa4 -- server` is empty). Not verified after the fixes: `contract-check` on `05-interviewer.md` and the new `BACKEND.md` checks, the one-CPU `npm test` time, the C1–C11 walk.
+
+Limitations: The marks in `SELF_ASSESSMENT_REPORT.md` are the assistant's proposal for the team to confirm.
