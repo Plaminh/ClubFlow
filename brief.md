@@ -12,6 +12,270 @@ This file holds what the team actually gave the assistants for PA#4 (the Express
 ## PA#4
 
 
+## 2026-11-21 - PA#4 kickoff - Steps 0-3, team split and GitHub issues
+
+**Record type:** Exact prompts, in order, copied on 2026-12-05 from the local Claude Code session transcripts of that day (`~/.claude/projects/D--nam3-clubflow/663b9800-….jsonl` and `cd319e1a-….jsonl`). Attachments are named by file. The contract update, server skeleton and database skeleton of that day (AI-LOG Phases 1–3) were requested in a Claude Code cloud session whose transcript is not on this machine; those prompts are not reconstructed.
+
+**Tool:** Claude Code (Claude Opus 5.5).
+
+**2026-11-21 10:29 UTC — exact prompt (verbatim):**
+
+`````text
+@"C:\Users\amanh\.claude\uploads\663b9800-48f7-4ba5-936e-5239aedd9c24\e5e6a9c9-PA4-rubric-express-back-end.pdf" @"C:\Users\amanh\.claude\uploads\663b9800-48f7-4ba5-936e-5239aedd9c24\b70a01d0-PA5-rubric-harness-and-ai-dossier.pdf" @"C:\Users\amanh\.claude\uploads\663b9800-48f7-4ba5-936e-5239aedd9c24\90d82a6e-PA6-rubric-final-demo-and-oral.pdf" pa4, 5, 6 cần làm gì
+`````
+
+**English translation (non-verbatim):** What do PA4, 5 and 6 require?
+
+**2026-11-21 10:35 UTC — exact prompt (verbatim):**
+
+`````text
+m do lại source, hiện tại thì PA3 đã đủ để đẩy qua PA4, PA5 chưa
+`````
+
+**English translation (non-verbatim):** Check the source again: is PA3 now enough to move on to PA4 and PA5?
+
+**2026-11-21 10:40 UTC — exact prompt (verbatim):**
+
+`````text
+Nên gắn tag cho bản đã nộp PA3 (ví dụ git tag pa3) để sau này dễ chỉ lại trong HARNESS.md.
+
+gắn như thế nào
+`````
+
+**English translation (non-verbatim):** (Quoting the assistant) Should we tag the handed-in PA3? How do we tag it?
+
+**2026-11-21 10:43 UTC — exact prompt (verbatim):**
+
+`````text
+có cần thiết phải gắn tag ko
+`````
+
+**English translation (non-verbatim):** Is the tag really necessary?
+
+**2026-11-21 10:45 UTC — exact prompt (verbatim):**
+
+`````text
+@"C:\Users\amanh\.claude\uploads\663b9800-48f7-4ba5-936e-5239aedd9c24\8ddc6557-PA3-rubric-react-front-end.pdf" yêu cầu này có trong PA3 không?
+`````
+
+**English translation (non-verbatim):** Is this requirement in PA3?
+
+**2026-11-21 10:48 UTC — exact prompt (verbatim):**
+
+`````text
+2 commit t chưa sync lên thì .git về ổn ko
+`````
+
+**English translation (non-verbatim):** Is the .git folder fine with 2 commits I have not pushed?
+
+**2026-11-21 10:50 UTC — exact prompt (verbatim):**
+
+`````text
+rồi, vậy bắt đầu PA4 được chưa
+`````
+
+**English translation (non-verbatim):** OK, can we start PA4 now?
+
+**2026-11-21 11:05 UTC — exact prompt (verbatim):**
+
+`````text
+oke, bước 0 đến bước 3 đàm đạo với t
+`````
+
+**English translation (non-verbatim):** OK, discuss steps 0 to 3 with me.
+
+**2026-11-21 11:08 UTC — exact prompt (verbatim):**
+
+`````text
+bước 0 trước nha, t merge nhánh pa3-finalize vào dev rồi từ dev ra thẳng pa4 luôn
+`````
+
+**English translation (non-verbatim):** Step 0 first: I merge pa3-finalize into dev, then branch pa4 straight from dev.
+
+**2026-11-21 11:12 UTC — exact prompt (verbatim):**
+
+`````text
+file .env hiện tại đang có vấn đề gì à? Tại sao phải dùng đến server.env
+việc gỡ cors và cloudinary có tiện hơn cho việc upload CV ko 
+tại sao server cần có package-lock.json riêng?
+`````
+
+**English translation (non-verbatim):** What is wrong with the current .env? Why use server/.env? Does removing CORS and Cloudinary make CV upload easier? Why does the server need its own package-lock.json?
+
+**2026-11-21 11:18 UTC — exact prompt (verbatim):**
+
+`````text
+đồng ý cả 3
+`````
+
+**English translation (non-verbatim):** I agree to all three.
+
+**2026-11-21 11:31 UTC — exact prompt (verbatim):**
+
+`````text
+bước 2 là gì
+`````
+
+**English translation (non-verbatim):** What is step 2?
+
+**2026-11-21 11:37 UTC — exact prompt (verbatim):**
+
+`````text
+phần chia việc t định chia theo màn hình, Hoàng làm executive và Nguyệt làm các màn hình còn lại
+`````
+
+**English translation (non-verbatim):** I plan to split the work by screen: Hoàng does the Executive, Nguyệt the other screens.
+
+**2026-11-21 11:39 UTC — exact prompt (verbatim):**
+
+`````text
+phần lệch tải t ko quan tâm
+đàm đạo với t về phần 2 đi
+`````
+
+**English translation (non-verbatim):** I do not care about the uneven load; discuss part 2 with me.
+
+**2026-11-21 11:45 UTC — exact prompt (verbatim):**
+
+`````text
+rồi, t sẽ chỉ harness, khung server, contract, khung database thôi, còn lại thì Nguyệt sẽ phải làm phần đăng nhập đăng ký và 2 tụi kia khi làm screen nào thí sẽ phải hoàn thiện screen đó, kể cả phần database
+`````
+
+**English translation (non-verbatim):** I will only do the harness, the server skeleton, the contract and the database skeleton; Nguyệt does sign-in/sign-up, and whoever builds a screen finishes it end to end, database included.
+
+**2026-11-21 11:53 UTC — exact prompt (verbatim):**
+
+`````text
+Mình đã đọc file phân công. Phần của bạn gồm khung `server/`, khung database, toàn bộ contract, S2 và S3, và `BACKEND.md`. Mình đã đối chiếu với rubric PA4 và PA6. Các điểm chính:
+
+* Rubric PA4 tính điểm contract (15 điểm) theo tiêu chí "mỗi thay đổi từ PA3 có dòng trong `## Changes`, commit trước code". Nên sửa contract trước khi nhóm code.
+* PA6 chấm B5 "beyond the brief" 4 điểm nếu chạy qua API thật và có trong `docs/api/`, 2 điểm nếu chỉ chạy được mà không có trong contract. Vì vậy đăng ký (nếu làm) phải vào contract trước.
+
+Về 4 điểm cần chốt:
+1. Hoàng bị chặn bởi đăng nhập. Tách như đề xuất là hợp lý. Khung giữ `authenticate` và `requireRole`, Nguyệt làm `POST /auth/login`. Hai lưu ý:
+
+* Helper `tokenFor` trong test phải lấy `JWT_SECRET` từ `env.js`, không được hardcode.
+* Test 401 và 403 của tiêu chí 5 nên nằm trong khung, không để từng người tự viết.
+
+2. Phụ thuộc giữa các bảng. Mình không chọn đưa cả bảng lõi vào khung. Làm vậy bạn thành nút cổ chai, và khung phải biết schema của màn hình người khác. Đề xuất giữ thứ tự của file, nhưng cần sửa một chỗ: file đang dùng số đầu tên file cho cả migration và seed, nên hai người dễ đặt trùng số. Hãy cấp số theo thứ tự phụ thuộc, không theo người, và ghi bảng số này vào `tasks.md`:
+
+* `010-users`
+* `020-campaigns`
+* `030-positions`
+* `040-applications`
+
+Seed của `applications` phải chạy sau seed của `campaigns`, nên thứ tự số này bắt buộc.
+3. Đăng ký. Làm được và đáng làm, nếu thời gian cho phép. Điều kiện:
+
+* Thêm vào contract và `## Changes` trước khi code.
+* Bỏ qua field `role` gửi lên, tài khoản mới luôn là applicant.
+* Nên để Nguyệt làm, vì nằm trong phần đăng nhập của bạn ấy, và làm sau khi login đã chạy.
+
+Lúc đó mới đủ điều kiện ăn 4 điểm B5 trong PA6.
+4. Quy tắc chung.
+
+* Validation: nên chọn `zod` và viết một helper dùng chung trong khung. `zod` là JS thuần, không có install script, nên không vi phạm `--ignore-scripts`. Ưu điểm là có thông báo lỗi theo từng field sẵn. Nhưng lúc vấn đáp bạn phải giải thích được package này làm gì.
+* Quyền truy cập: sai role trả 403. Đúng role nhưng không phải của mình trả 404, để không lộ việc tài nguyên đó có tồn tại. Rubric S4 chấp nhận 403 hoặc 404, miễn là nhất quán. Ghi quy tắc này vào contract.
+* Assessment và `APP_TODAY`: mình chưa đọc phần này trong brief, nên không nên chốt theo phỏng đoán. Hãy đối chiếu với các luật R1–R8 của brief trước khi viết contract.
+
+Ngoài bốn điểm trên:
+
+* Rubric nói người chấm không dùng `docker-compose.yml` của bạn. File đó chỉ hữu ích cho chạy local, đừng coi nó là phần được chấm.
+* `BACKEND.md` do bạn gom là hợp lý. Hoàng và Nguyệt viết các dòng R và S của mình. Phần "Product owner decisions" phải có link tới bài đăng trong nhóm Facebook, không hỏi qua tin nhắn riêng.
+* Máy bạn vẫn chưa kết nối với phiên này, nên mình chưa tạo nhánh hay sửa gì trong repo.
+
+Bạn chốt giúp mình: (a) cách tách middleware, (b) thứ tự và cách cấp số migration, (c) có làm đăng ký không, (d) `zod` hay validator tự viết. Sau đó bạn kết nối máy, mình sẽ bắt đầu từ Bước 0.
+`````
+
+**English translation (non-verbatim):** (Pasted from the assistant in a cloud session to this one) The split of work, the migration numbering, sign-up, zod and the 403/404 rule, with four points to decide.
+
+**2026-11-21 12:00 UTC — exact prompt (verbatim):**
+
+`````text
+ùa rồi, vây chốt việc như thế nào
+`````
+
+**English translation (non-verbatim):** OK, so how do we settle the work?
+
+**2026-11-21 15:03 UTC — exact prompt (verbatim):**
+
+`````text
+`gh` vẫn chưa đăng nhập. Lệnh `!` trong ô chat không trả lời được các câu hỏi của `gh auth login`, nên bạn cần chạy ở một terminal bình thường (terminal trong VS Code, hoặc Windows Terminal):
+
+```powershell
+& "C:\Program Files\GitHub CLI\gh.exe" auth login --hostname github.com --git-protocol https --web
+
+```
+
+Lệnh sẽ hiện một mã 8 ký tự và mở GitHub trên trình duyệt; bạn dán mã đó vào trang là xong. Thông tin đăng nhập được lưu cho tài khoản Windows của bạn, nên phiên này dùng được `gh` ngay sau đó. Đừng dán token hay mã vào đây.
+Đăng nhập xong, bạn nhắn lại kèm username GitHub của Hoàng và Nguyệt. Mình sẽ:
+
+1. kiểm tra `gh` đã đăng nhập đúng tài khoản;
+2. kiểm tra hai bạn đã là collaborator của repo chưa;
+3. gửi bạn danh sách tiêu đề issue, label và milestone để duyệt trước khi tạo.
+`````
+
+**English translation (non-verbatim):** (Pasted from the assistant in another session) How to sign in to gh in a normal terminal, and what happens next.
+
+**2026-11-21 15:10 UTC — exact prompt (verbatim):**
+
+`````text
+oke, t đã kết nối thành công rồi
+`````
+
+**English translation (non-verbatim):** OK, I am connected now.
+
+**2026-11-21 15:14 UTC — exact prompt (verbatim):**
+
+`````text
+đúng là Hoàng, danh sách đã ổn, nhưng có thể mô tả chi tiết tasks ra
+
+t có cần merge nhánh pa4-vào dev ko, à, ghi ra rõ luôn là tụi kia cần tạo nhánh như thế nào nha
+`````
+
+**English translation (non-verbatim):** Yes, it is Hoàng; the list is fine, but describe the tasks in detail. Do I need to merge pa4 into dev? Also write clearly how the others must create their branches.
+
+**2026-11-21 15:22 UTC — exact prompt (verbatim):**
+
+`````text
+Tắt "Squash and merge" trong cài đặt repo, để không ai lỡ bấm.
+này thôi
+`````
+
+**English translation (non-verbatim):** (Quoting the assistant) Turn off Squash and merge in the repository settings. Just this.
+
+**2026-11-21 15:23 UTC — exact prompt (verbatim):**
+
+`````text
+rồi sau khi mn làm việc xong thì xong PA4, có ổn cho PA5 luôn chưa
+`````
+
+**English translation (non-verbatim):** Once everyone finishes, is PA4 done and ready for PA5?
+
+**2026-11-21 15:24 UTC — exact prompt (verbatim):**
+
+`````text
+PA5 phần lớn t làm hay chia ra
+`````
+
+**English translation (non-verbatim):** Should I do most of PA5, or split it?
+
+**2026-11-21 15:26 UTC — exact prompt (verbatim):**
+
+`````text
+hiện tại trong source có tài liệu gì cho ae đọc để biết cách làm PA4 ko
+`````
+
+**English translation (non-verbatim):** Is there a document in the source the team can read to know how to do PA4?
+
+**2026-11-21 15:31 UTC — exact prompt (verbatim):**
+
+`````text
+vậy tụi nó chia nhánh và làm việc như thế nào
+`````
+
+**English translation (non-verbatim):** So how do they branch and work?
+
 ## 2026-11-28 - PA#4 T050 (issue #13) - Request 1 - Implement the issue brief
 
 **Record type:** Exact prompt. The file it names is the team's own Vietnamese brief for issue #13 (kept in `internal_notes/`, which git ignores); it is summarised, not reproduced.
