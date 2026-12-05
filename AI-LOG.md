@@ -2243,3 +2243,130 @@ By hand: Minh asked for this change and knew it meant a new tag and zip.
 Verified: `git cat-file` for `d199bbd`, `b998c0d` and `0904eb6`; `git show b998c0d` removes the import that `0904eb6` added; `wc -w AGENTS.md` (598); Prettier clean.
 
 Limitations: The `final` tag is moved to the new last commit, which rewrites a published tag; the old tag pointed at `fdfabc3`.
+
+
+---
+
+## 2026-12-05 - PA#5 - Commit index for the entries that name no commit
+
+Tool: Claude Code (Claude Sonnet 5.5).
+
+Asked for: Make the older entries checkable: many PA#2 and PA#3 entries have a long Changed line but name no commit, and their Rejected line says "Not recorded at the time".
+
+Kept: The older entries as they are. This entry is an index, compiled on 2026-12-05 from `git log feature/pa4 --no-merges`, one list per day; it does not say which commit belongs to which phase, only which commits were made on the day the entries are dated.
+
+Changed: Nothing in an earlier entry.
+
+Rejected: Writing a Rejected line for an older entry. What was rejected at the time was not recorded, git cannot show it, and inventing it now would make the log disagree with the history; Hoàng and Nguyệt can add a dated line for their own entries if they remember one.
+
+By hand: The commits are copied from git; no line below was typed by hand.
+
+Verified: Each hash was printed by `git log`; 79 commits in all.
+
+Limitations: Commits are grouped by author date on the machine that made them (UTC+7).
+
+### 2026-10-04 (Initial project setup): 1 commit
+
+- `9391a2f` Plaminh: chore: initialize full-stack project framework
+
+### 2026-10-11 (PA#5 documentation): 1 commit
+
+- `900fa40` Plaminh: feat: update project documentation and add quality gate guidelines
+
+### 2026-11-14 (Phase 0A to UI-1.3 and UI-2.1): 13 commits
+
+- `c929f31` Plaminh: chore: rebrand web application framework to ClubFlow
+- `8fed9b7` Plaminh: chore: migrate PostgreSQL infrastructure to ClubFlow
+- `440d6d1` Plaminh: chore: rebrand constitution and frontend overview to ClubFlow
+- `ed967e3` Plaminh: docs: add complete ClubFlow UI references
+- `0f8eedf` Plaminh: docs: update ClubFlow UI screens and responsive references
+- `9c12a0c` Plaminh: chore: exclude static UI references from eslint
+- `3772120` Plaminh: docs: add documentation hub
+- `49a7151` Plaminh: docs: add frontend UI specification and implementation plan
+- `5229d18` Plaminh: chore: add react-router-dom
+- `3801cb4` Plaminh: feat: add routing, design tokens, labels and date formatting
+- `d5b9a3a` Plaminh: feat: implement ClubFlow app shell and shared UI components
+- `9cb22ba` Plaminh: feat: add consistent ClubFlow mock data and services
+- `7e5a366` Plaminh: feat: implement campaign management UI
+
+### 2026-11-15 (UI-2.2 to UI-6): 22 commits
+
+- `43ef347` Plaminh: feat: implement application screening UI
+- `5f88ccb` Plaminh: feat: add executive final results UI
+- `22c15e9` Plaminh: feat: implement interview scheduling UI
+- `5eae21c` Plaminh: fix: never show another account's data while reloading
+- `a79c434` Plaminh: feat: implement applicant portal UI
+- `b6ed794` Plaminh: feat: implement interviewer workspace UI
+- `14ced14` Plaminh: chore: remove unused scaffold pages and components
+- `e15c451` Plaminh: fix: improve frontend responsiveness and accessibility
+- `85cea31` Plaminh: feat: prepare api client for integration
+- `90a2b9c` Plaminh: docs: document frontend backend integration contracts
+- `9ff242c` Plaminh: test: await the separately loaded campaign context
+- `cac2697` Plaminh: fix: never show or act on a previous selection while it loads
+- `d79fbe1` Plaminh: docs: note the selection guard for detail panels
+- `3eed366` Plaminh: test: fix demo-state leak between tests and detached heading checks
+- `f2445d5` Plaminh: fix: preserve initial keyboard focus under React StrictMode
+- `cfc62d3` Plaminh: fix: keep submitted student info and role-correct contracts before integration
+- `5325c45` Plaminh: fix: cancel stale demo mutations and surface form and mark-read errors
+- `84aad55` Plaminh: chore: remove unused placeholders, label map, and CSS selectors
+- `36c0753` Plaminh: perf: load the review campaign once and portal data in parallel
+- `4204e80` Plaminh: docs: align specs and integration guide with the cleanup
+- `1c95c31` Plaminh: docs: Update AI-Log
+- `616f9b7` Plaminh: docs: add UI prototype walkthrough and backend integration guide
+
+### 2026-11-16 (UI-7.1 to UI-8 and the documentation synchronization): 11 commits
+
+- `f76eb54` Plaminh: fix: standardize Vietnam timezone handling
+- `845fa7b` Plaminh: feat: lock campaign configuration after publication
+- `0a16577` Plaminh: feat: simplify interviewer assessments
+- `b2fe136` Plaminh: fix: confirm irreversible application and assessment actions
+- `63537cc` Plaminh: fix: align deterministic scheduling order
+- `f16f4e5` Plaminh: docs: prepare result notifications for Brevo
+- `6243df5` Plaminh: docs: define protected CV storage contract
+- `7f31c23` Plaminh: docs: record q01 q07 acceptance audit
+- `b262fe2` Plaminh: docs: remove outdated ClubFlow prototype-to-backend guide
+- `cc8cc8c` Plaminh: feat(frontend): add mock sign-in and shared profile prototypes
+- `9144868` Plaminh: docs: synchronize frontend documentation
+
+### 2026-11-17 (PA#3 Phase 1 and its documentation finalization): 3 commits
+
+- `bf99460` Plaminh: refactor: move React frontend into client
+- `3648d80` Plaminh: docs: align PA3 frontend requirements and rules
+- `e877ed2` Plaminh: refactor: move React frontend into client
+
+### 2026-11-18 (PA#3 Phase 2B/2C to Phase 9.1): 19 commits
+
+- `5ba9f3e` Plaminh: docs: define PA3 API contract
+- `c624603` Plaminh: feat: implement contract-driven PA3 HTTP mock
+- `b82728b` Plaminh: feat: integrate PA3 authentication and API client
+- `a672c46` Plaminh: feat: integrate PA3 campaign management APIs
+- `6dec989` Plaminh: feat: integrate campaign and applicant API flows
+- `4269f19` Plaminh: feat: integrate application review and scheduling APIs
+- `02fb773` Plaminh: feat: integrate interviewer assessment and final results APIs
+- `85c3419` Plaminh: fix: align mock modes with the PA3 brief
+- `552c74d` Plaminh: fix: debounce application review search
+- `6e1bfd7` Plaminh: fix: handle server-side duplicate application 409
+- `2690800` Plaminh: fix: remove browser-only demo data controls
+- `78bfa84` Plaminh: fix: give brand link, skip link and setup checkboxes 44 px targets
+- `b21abf8` Plaminh: fix: show loading state while a saved session is restored
+- `6552bd5` Plaminh: test: restore profile and application-window coverage
+- `f28d1e9` Plaminh: feat: add Q-03 early close of applications to campaign management
+- `88bba1e` Plaminh: feat: create new draft campaigns from campaign management (C3)
+- `f91c99c` Plaminh: fix: keep the applicant's faculty selectable in the application form
+- `871045a` Plaminh: docs: complete PA3 self-assessment, verification logs, and documentation convergence
+- `c4b6682` Plaminh: docs: add team member names and student IDs for submission
+
+### 2026-11-19 (PA#3 Phases 10 to 17): 3 commits
+
+- `517d8e5` HUYNH THAI HOANG: fix: polish client a11y and states across PA3 screens
+- `b775a0a` HUYNH THAI HOANG: feat: align API contract and mock, add contract-check tool
+- `ee42c24` HUYNH THAI HOANG: docs: update AI log, frontend notes, self-assessment and brief
+
+### 2026-11-20 (PA#3 Phases 18 to 23): 6 commits
+
+- `df3c968` Plaminh: refactor: remove PA#2 browser fixtures from the production bundle
+- `b44bb87` Plaminh: feat: add C8 scheduling form with date/window/duration selection
+- `36500c3` Plaminh: test: cap client test workers to stop CPU-starved timeouts
+- `a69d2ec` Plaminh: docs: update PA3 self-assessment with C8, contract and test figures
+- `d4523e6` Plaminh: docs: put AI-LOG and self-assessment in the course template format
+- `8f34dd0` Plaminh: docs: add English translations to brief.md and fix FRONTEND.md figures
