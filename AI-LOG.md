@@ -2183,3 +2183,23 @@ By hand: None.
 Verified: The results above; `client/dist/` is not in Git and is added when the zip is made.
 
 Limitations: The browser walk was not repeated on the clone; it was done on the same commit\x27s build earlier today.
+
+---
+
+## 2026-12-05 - PA#5 - Work the team did itself (human gates)
+
+Tool: none.
+
+Asked for: Nothing; this entry records, for `HARNESS.md` section 6, steps the team kept for itself during PA#4. It was written on 2026-12-05 from the repository, the pull requests and earlier entries; it is not a contemporaneous record.
+
+Kept: (1) The questions to the product owners (Q-01 to Q-07) were posted in the course group by Minh on 2026-11-21; the assistant only drafted and recorded them (`brief.md`, 2026-11-21 12:17 and 12:22 UTC; answers and link in `docs/requirements/DECISIONS_AND_OPEN_QUESTIONS.md`, `76b2d2e`). Scope belongs to the product owners and the team, not to an assistant. (2) The decision not to post the Q-04 follow-up (entry "Product owner answers applied", correction line of 2026-11-21). (3) Making the repository public so CI results could be read (entry "CI red since its first run", By hand). (4) Merging into `feature/pa4`: 20 pull requests between #20 and #40 were merged on GitHub by the members (`tohuu123` 16, `24127211` 4); pull request #41 was merged by the assistant on Minh's explicit instruction, under Minh's account. (5) Confirming a schedule and publishing results are done through the Executive screens; the assistant did them only on seeded demo data in a throwaway PostgreSQL container, never on shared data (`AGENTS.md`, never list).
+
+Changed: Nothing in code or tests.
+
+Rejected: Letting an assistant decide scope questions, post to the course group, or merge without a person asking for it. Stopping other Docker containers on Minh's machine to free memory: the permission check denied it on 2026-12-05 and the run continued with its own containers only.
+
+By hand: All of the above.
+
+Verified: `gh pr list --state merged` for the merge authors; `git log` for the commits named; the entries cited exist in this file.
+
+Limitations: Who ran `npm run seed` on a developer's own database is not recorded anywhere, and the repository cannot show it.
