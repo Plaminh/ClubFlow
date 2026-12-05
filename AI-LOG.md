@@ -1976,3 +1976,23 @@ By hand: The user asked for the separate branch and for no further test runs.
 Verified: No test or server code changed (`git diff feature/pa4 -- server` is empty). Not verified after the fixes: `contract-check` on `05-interviewer.md` and the new `BACKEND.md` checks, the one-CPU `npm test` time, the C1–C11 walk.
 
 Limitations: The marks in `SELF_ASSESSMENT_REPORT.md` are the assistant's proposal for the team to confirm.
+
+---
+
+## 2026-12-05 - PA#4 hand-in: raising the marks (one-CPU tests, brief, checks, C1-C11 walk)
+
+Tool: Claude Code (Claude Opus 5.5) with Claude in Chrome.
+
+Asked for: "có cách nào tăng điểm lên hàng 9 ko" (is there a way to get into the 90s), then "làm luôn đi" (do it): measure `npm test` on one CPU, recover the 2026-11-21 prompts for `brief.md`, run the contract and the `BACKEND.md` checks, walk C1-C11 in a browser.
+
+Kept: `npm test` in `node:22-slim --cpus=1 --memory=1g` next to `postgres:17`: 242/242 in 73 s (`a6cfb27`). 25 prompts of 2026-11-21 copied verbatim from the local session transcripts into `brief.md` (`5918344`). `contract-check` per file on a fresh seed: 85/85, 37/37 endpoints with an example. Every `BACKEND.md` check now starts with the requests that create its state, and each answered as written on a fresh seed (`9c8903b`). C1-C11 walked in Chrome on `client/dist/` against the server, then a restart without seeding and a restart with another `JWT_SECRET` (details in `SELF_ASSESSMENT_REPORT.md`, criterion 3).
+
+Changed: The first one-CPU runs were wrong for reasons of the assistant's own: the clean clone had no `server/.env` (every file stopped with "missing required environment variable"), then the repository mounted from Windows made vitest wait on file reads, then the copy left out `mock/` (the seed reads `mock/data/sample-cv.pdf`, so every database test failed with `ENOENT`). Copying `server/`, `docs/` and `mock/` into the container gave the real result. The first `BACKEND.md` check run failed for R5-R8, C10 and T049 because those checks described their state in words; R1 published a draft that was still incomplete; R2 showed `applications` where the contract answers `items`.
+
+Rejected: Changing the "Dữ liệu từ HTTP mock" text of the demo bar, because a client test asserts it and the rules forbid editing a test without the team; left for the team to decide.
+
+By hand: The user stopped the other Docker containers so the measurement had memory.
+
+Verified: The commands and results above. No server or test file changed (`git diff feature/pa4 -- server` is empty).
+
+Limitations: The Interviewer screen was not measured at the three widths; S5's HTML-as-PDF check is described in prose, not as a request block.
