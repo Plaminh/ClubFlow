@@ -92,11 +92,14 @@ export default function AppLayout() {
         profileTo={ROUTES.PROFILE}
         onSignOut={handleSignOut}
       />
-      <DemoBar
-        accounts={accounts}
-        accountId={account?.id ?? ''}
-        onAccountChange={handleDemoAccountChange}
-      />
+      {/* Demo tools publish the demo passwords, so a production build leaves them out. */}
+      {import.meta.env.DEV ? (
+        <DemoBar
+          accounts={accounts}
+          accountId={account?.id ?? ''}
+          onAccountChange={handleDemoAccountChange}
+        />
+      ) : null}
       <main id="main-content" ref={mainRef} className="container app-layout__main" tabIndex={-1}>
         <Outlet context={{ openSignIn }} />
       </main>

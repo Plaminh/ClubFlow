@@ -96,7 +96,7 @@ The HTTP mock and its fresh-state verifier runtime-check these deterministic fic
 
 ### Demo Account Display Mapping
 
-All authentication is handled by `POST /api/auth/login`, returning deterministic HTTP bearer tokens that are attached to all subsequent requests. The sign-in screen and the DemoBar quick switch label each shortcut by role only; the person's name shown after sign-in comes from the API (`mock/data/users.json`), never from client source.
+All authentication is handled by `POST /api/auth/login`, returning deterministic HTTP bearer tokens that are attached to all subsequent requests. The sign-in screen and the DemoBar quick switch label each shortcut by role only; the person's name shown after sign-in comes from the API (`mock/data/users.json`), never from client source. The demo accounts card and the DemoBar appear only in a development build (`npm run dev`); a production build (`client/dist/`) shows neither and contains no demo password, so the accounts are listed in BACKEND.md §3.
 
 | Demo Account ID | Role | Shortcut label | Username | Password |
 | --- | --- | --- | --- | --- |

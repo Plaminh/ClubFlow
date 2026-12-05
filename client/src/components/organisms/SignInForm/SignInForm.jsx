@@ -32,7 +32,7 @@ export default function SignInForm({ onSubmit, pending, serviceError, examples =
   }
 
   return (
-    <div className="sign-in-grid">
+    <div className={examples.length ? 'sign-in-grid' : 'sign-in-grid sign-in-grid--single'}>
       <Card title="Thông tin đăng nhập">
         <form onSubmit={handleSubmit} noValidate>
           {serviceError ? (
@@ -86,26 +86,28 @@ export default function SignInForm({ onSubmit, pending, serviceError, examples =
         </form>
       </Card>
 
-      <Card as="aside" title="Tài khoản demo" subtitle="Dữ liệu hư cấu dành riêng cho bản mẫu.">
-        <Alert tone="warning" title="Không phải tài khoản thật">
-          <p>
-            Mật khẩu dưới đây được công khai cho môi trường phát triển và chỉ được lưu dưới dạng
-            phiên bearer trong tab hiện tại.
-          </p>
-        </Alert>
-        <dl className="summary-list sign-in-form__examples">
-          {examples.map((example) => (
-            <div key={example.username}>
-              <dt>{example.displayName}</dt>
-              <dd>
-                <code>{example.username}</code>
-                <br />
-                <code>{example.password}</code>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </Card>
+      {examples.length ? (
+        <Card as="aside" title="Tài khoản demo" subtitle="Dữ liệu hư cấu dành riêng cho bản mẫu.">
+          <Alert tone="warning" title="Không phải tài khoản thật">
+            <p>
+              Mật khẩu dưới đây được công khai cho môi trường phát triển và chỉ được lưu dưới dạng
+              phiên bearer trong tab hiện tại.
+            </p>
+          </Alert>
+          <dl className="summary-list sign-in-form__examples">
+            {examples.map((example) => (
+              <div key={example.username}>
+                <dt>{example.displayName}</dt>
+                <dd>
+                  <code>{example.username}</code>
+                  <br />
+                  <code>{example.password}</code>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      ) : null}
     </div>
   );
 }

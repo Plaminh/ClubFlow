@@ -2430,3 +2430,21 @@ By hand: Not recorded at the time; the owner reviews the work before the pull re
 Verified: Full `npm test` in `server/`: 29 files, 242 tests passed before the move and after it (base 29 files, 242 tests). `npm run seed` twice on one database gives the same `pg_dump --data-only` output, and the dump equals the one produced by the code before the move, password hashes included. `npm run migrate` answers `Schema is up to date.` on a seeded database, and `schema_migrations` lists the same nine names. Marker simulation: `git clone` of the branch, `server/.env` from `.env.example`, then only `cd server && npm ci --ignore-scripts && npm run seed && npm test` with no root `node_modules`: 29 files, 242 tests passed. Root `npm run lint`, `npm run format:check` clean; root `npm test` passes.
 
 Limitations: The `docker-compose.yml` database could not start on this machine (host port 5433 is held by another project's container), so every database check used a throwaway `postgres:17` on port 55433 with the unchanged `database/init.sql`. A seed that later needs an npm library must get it through the runner's second argument; nothing enforces that except `database/seeds/README.md` and the marker-style run above.
+
+---
+
+## 2026-12-05 - PA#4 - demo accounts only in a development build
+
+Tool: Claude Code (Claude Opus 5.5).
+
+Asked for: The sign-in page of the production build still showed the "Tài khoản demo" card with every demo password; keep the demo tools for development only.
+
+Kept: `client/src/services/authService.js` gives `DEMO_CREDENTIALS` only when `import.meta.env.DEV`, so Vite drops the list and the password from `client/dist/`. `SignInPage.jsx` passes the examples only in a development build, `SignInForm.jsx` renders the card only when it has examples (a single column otherwise), and `AppLayout.jsx` renders the DemoBar only in a development build. `studentC` joins the list, matching the seed and BACKEND.md §3. One sentence in FRONTEND.md.
+
+Rejected: Removing the demo card, the DemoBar and `DEMO_CREDENTIALS` altogether (the team uses them while developing, and the tests sign in through them).
+
+By hand: The owner chose "development build only" among keep, hide and remove.
+
+Verified: Red commit first (four failing tests: the production sign-in page and layout with `vi.stubEnv('DEV', false)`, and `studentC` in the list), then green: root `npm test` 31 files, 294 tests and 8 files, 17 tests passed; lint and format clean. A `NODE_ENV=production` build contains no `ClubFlowDemo!` string and no DemoBar.
+
+Limitations: The unused card heading text is still in the bundle as dead JSX; it shows nothing.
