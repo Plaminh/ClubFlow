@@ -76,13 +76,13 @@ https://github.com/Plaminh/ClubFlow/actions (`checks/ci-runs.png` is a capture o
 
 | Date | Commit | Change | What made us change it |
 | --- | --- | --- | --- |
-| 2026-10-04 | `9391a2f` | File created from the framework template: stack, one `.env`, architecture layers, spec-driven steps | Project start (AI-LOG, 2026-10-04 Initial project setup) |
-| 2026-10-11 | `900fa40` | Stack made specific (Atomic Design, React Testing Library, ESLint, Speckit, Jira); API calls through the services folder | Team decision, with the quality-gate guidelines (AI-LOG, 2026-10-11) |
-| 2026-11-17 | `3648d80` | `frontend/` renamed `client/`; PA#3 delivery constraints added (contract first, relative `/api`, no hard-coded data, 44 px targets) | PA#3 rubric (`brief.md`, 2026-11-17 Request 3) |
-| 2026-11-18 | `5ba9f3e` | Spec Kit pointer to the PA#3 plan | Team decision, with the PA#3 contract |
+| 2026-10-04 | `9391a2f` | File created from the framework template: stack, one `.env`, architecture layers, spec-driven steps | Project start. The template came from ChatGPT; its rules were adjusted later (AI-LOG, 2026-10-04 Initial project setup, Changed) |
+| 2026-10-11 | `900fa40` | Stack made specific (Atomic Design, React Testing Library, ESLint, Speckit, Jira); API calls through the services folder | A Codex documentation pass: conventions and the Quality Gate were updated, and CI was rejected there as not needed yet (AI-LOG, 2026-10-11 PA#5 documentation, Changed and Rejected) |
+| 2026-11-17 | `3648d80` | `frontend/` renamed `client/`; PA#3 delivery constraints added (contract first, relative `/api`, no hard-coded data, 44 px targets) | PA#3 rubric; the AI-LOG entry says "Extended `AGENTS.md` with PA#3 contract-first, HTTP mock-first, relative `/api` … constraints" (AI-LOG, 2026-11-17 PA#3 Phase 1 — Requirements and repository alignment; `brief.md`, Request 3) |
+| 2026-11-18 | `5ba9f3e` | Spec Kit pointer to the PA#3 plan | The new Spec Kit feature `specs/002-pa3-http-integration/` written in the same step (AI-LOG, 2026-11-18 PA#3 Phase 2B/2C — API contract and independent review) |
 | 2026-11-19 | `ee42c24` | Added: call only endpoints in `docs/api/`; a dated `## Changes` line for contract or mock changes; React Router and plain CSS only; **build with `NODE_ENV=production` before a hand-in** | Incident 1 below (a development bundle doubled requests) and the contract check (AI-LOG, 2026-11-19 Phases 10 and 13) |
 | 2026-11-21 | `db1676f` | Server section: Node 22, Express 5, PostgreSQL 17, `pg`, no ORM; one env file `server/.env`; no fallback for secrets; the never list (`.env`, `cors()`, string-built SQL, role from the body, editing a test, install scripts, schema outside a migration, real CVs) | Team decision (AI-LOG, 2026-11-21 PA#4 Step 0–1) |
-| 2026-11-21 | `c8f399a` | Spec Kit pointer to the PA#4 plan | Same step |
+| 2026-11-21 | `c8f399a` | Spec Kit pointer to the PA#4 plan | The PA#4 spec, plan and tasks written that afternoon (AI-LOG, 2026-11-21 PA#4 Step 2 — Spec, plan and tasks with team ownership) |
 | 2026-11-21 | `7995c91` | PA#3 hand-in rules replaced by the PA#4 ones | Clean-up after the move to `server/` (AI-LOG, 2026-11-21 Clean-up of leftovers) |
 | 2026-12-05 | `6e6f60c` | Cut from 1507 to 536 words (layer rules stay in the two folder files); commands now match CI; added three never rules: no lint switch-off without a written reason, no confirming a schedule / publishing results / resetting a database for a person, no rewriting an earlier AI-LOG entry | Section 2 (the `eslint-disable` that had its reason only in a code comment), section 6, and the T043 entry that had landed out of order in AI-LOG (fixed in `c9e24ca`) |
 | 2026-12-05 | `2190591` | Added: run the gates under Node 22 | Incident 3 below |
