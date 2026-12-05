@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../services/apiClient.js';
+import { getHealth } from '../../services/healthService.js';
 import {
   openAccountMenu,
   renderApp,
@@ -176,6 +177,18 @@ describe('AppLayout', () => {
       expect(screen.queryByLabelText(/Đổi tài khoản nhanh/)).not.toBeInTheDocument();
       expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
       expect(screen.queryByText(/Bản demo giao diện|API connected/)).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('a production build does not call /api/health', async () => {
+    vi.stubEnv('DEV', false);
+    getHealth.mockClear();
+    try {
+      renderApp('/');
+      await screen.findByText('Khách (chưa đăng nhập)');
+      expect(getHealth).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllEnvs();
     }
