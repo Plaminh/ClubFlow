@@ -33,7 +33,7 @@ describe('Applications migration and seed (T044)', () => {
     expect(studentC.rows[0].count).toBe(0);
 
     const migration = await readFile(
-      new URL('../../migrations/050-applications.sql', import.meta.url),
+      new URL('../../../database/migrations/050-applications.sql', import.meta.url),
       'utf8',
     );
     expect(migration).toContain('UNIQUE (campaign_id, applicant_id, position_id)');

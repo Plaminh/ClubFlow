@@ -42,9 +42,9 @@ export default [
     },
   },
 
-  // 3. Backend Configuration
+  // 3. Backend Configuration (database/ holds the migrations and seed modules the server runs)
   {
-    files: ['server/**/*.js'],
+    files: ['server/**/*.js', 'database/**/*.js'],
     languageOptions: {
       globals: {
         ...globals.node,

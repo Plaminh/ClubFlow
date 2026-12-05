@@ -1,15 +1,17 @@
 import { mkdir, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import bcrypt from 'bcryptjs';
 import { env } from '../config/env.js';
 import pool from './pool.js';
 import { withTransaction } from './transaction.js';
 import { runMigrations } from './migrate.js';
 
-const seedsDirectory = fileURLToPath(new URL('./seeds/', import.meta.url));
+const seedsDirectory = fileURLToPath(new URL('../../../database/seeds/', import.meta.url));
 
-// Drops the public schema, applies every migration, then runs every seed module in file-name
-// order, all in one transaction: the result is the same on an empty and on a seeded database.
+// Drops the public schema, applies every migration, then runs every seed module of
+// database/seeds/ in file-name order, all in one transaction: the result is the same on an
+// empty and on a seeded database.
 export async function resetAndSeed() {
   const uploadDir = path.resolve(env.uploadDir);
   await mkdir(uploadDir, { recursive: true });
@@ -23,7 +25,11 @@ export async function resetAndSeed() {
 
     for (const name of modules) {
       const { default: seed } = await import(pathToFileURL(path.join(seedsDirectory, name)).href);
-      await seed(client, { uploadDir, appToday: env.appToday });
+      await seed(client, {
+        uploadDir,
+        appToday: env.appToday,
+        hashPassword: (password, salt) => bcrypt.hash(password, salt),
+      });
     }
   });
   return modules;

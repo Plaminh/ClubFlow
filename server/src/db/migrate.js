@@ -4,7 +4,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import pool from './pool.js';
 import { withTransaction } from './transaction.js';
 
-export const migrationsDirectory = fileURLToPath(new URL('../../migrations/', import.meta.url));
+export const migrationsDirectory = fileURLToPath(
+  new URL('../../../database/migrations/', import.meta.url),
+);
 
 // Infrastructure SQL (AGENTS.md allows it here): the migration files and their bookkeeping.
 export async function runMigrations(client) {
