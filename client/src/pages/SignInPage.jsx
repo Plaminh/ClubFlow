@@ -48,7 +48,7 @@ export default function SignInPage() {
         onSubmit={handleSubmit}
         pending={auth.pending}
         serviceError={auth.error}
-        examples={auth.credentials.data ?? []}
+        examples={import.meta.env.DEV ? (auth.credentials.data ?? []) : []}
       />
     </MainTemplate>
   );

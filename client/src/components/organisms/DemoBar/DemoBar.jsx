@@ -6,9 +6,9 @@ import './DemoBar.css';
 /**
  * Development-only demo controls: a quick account switch that still signs in
  * through the HTTP login endpoint (the product flow is the /login page). All
- * data comes from the ClubFlow server through /api; its data is reset with
- * `npm run seed` in server/, never from the browser. Collapsed by default so
- * it does not push page content down on small screens.
+ * data comes from the server through /api; there are no data-mode or reset
+ * controls in the browser. Collapsed by default so it does not push page
+ * content down on small screens.
  */
 const ROLE_ORDER = ['applicant', 'executive', 'interviewer'];
 
@@ -20,13 +20,13 @@ export default function DemoBar({ accounts = [], accountId = '', onAccountChange
       <details className="container demo-bar__details">
         <summary className="demo-bar__summary">
           <Badge tone="warning">Demo</Badge>
-          <span>Dữ liệu từ máy chủ ClubFlow</span>
+          <span>Dữ liệu từ máy chủ</span>
           <span className="demo-bar__toggle">Tùy chọn demo</span>
         </summary>
         <div className="demo-bar__panel">
           <p className="hint">
-            Mọi dữ liệu đến từ máy chủ ClubFlow qua <code>/api</code>. Chạy{' '}
-            <code>npm run seed</code> trong <code>server/</code> để đặt lại dữ liệu mẫu.
+            Mọi dữ liệu đến từ máy chủ qua <code>/api</code>. Dữ liệu mẫu được nạp lại bằng lệnh{' '}
+            <code>npm run seed</code> trong thư mục <code>server/</code>.
           </p>
           <div className="demo-bar__controls">
             <label className="demo-bar__field" htmlFor={accountFieldId}>

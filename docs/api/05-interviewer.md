@@ -4,7 +4,7 @@ These endpoints cover C10. Every response is assignment-scoped and omits Executi
 
 **Starting state (PA#4).** Runs alone on a fresh seed. Interviews exist only after confirmation, so the file must start with requests that, through the API, close applications, shortlist A01–A03, generate, resolve, save and confirm the schedule (as in [04-scheduling.md](04-scheduling.md)). Interview ids are those that the confirmation creates. An Interviewer asking for an interview not assigned to them gets `404 INTERVIEW_NOT_FOUND` (README, Access Rule). The opening requests below create that state (tasks.md T013, T047).
 
-**Opening requests.** Run from top to bottom on the fresh seed, the requests under **Opening Requests** close applications, shortlist A01, A02 and A03, generate the draft (A01 09:00, A02 09:30 and A03 10:00, all in A-201), move A02 and A03 to `room-b105`, save and confirm, which gives the confirmed timetable of [04-scheduling.md](04-scheduling.md) (A01 09:00 in A-201 with `int-content`, A02 09:30 and A03 10:00 in B-105 with `int-comms`). The same requests open [06-results-notifications.md](06-results-notifications.md). The interviewer examples follow.
+**Opening requests.** Run from top to bottom on the fresh seed, the requests under **Opening Requests** close applications, shortlist A01, A02 and A03, generate the draft (A01 09:00, A02 09:30 and A03 10:00, all in A-201), move A02 and A03 to `room-b105`, save and confirm, which gives the confirmed timetable of [04-scheduling.md](04-scheduling.md) (A01 09:00 in A-201 with `iv-giahuy`, A02 09:30 and A03 10:00 in B-105 with `iv-comms`). They are the same as the first requests of [06-results-notifications.md](06-results-notifications.md). The interviewer examples follow: `int-content` sees only A01, submits its assessment, and `int-comms` does the same for A02.
 
 ## Opening Requests
 
@@ -287,10 +287,10 @@ Content-Type: application/json
     "year": "Year 2"
   },
   "availabilityText": "09:00-10:00, 10:00-11:00",
-  "sop": "I want to contribute clear and useful recruitment content for the club.",
+  "sop": "I want to create clear and useful content for new club members.",
   "cv": {
     "fileName": "cv.pdf",
-    "sizeBytes": 204800,
+    "sizeBytes": 77,
     "downloadPath": "/api/applications/A01/cv"
   },
   "assessment": null
@@ -369,8 +369,8 @@ Content-Type: application/json
     "year": "Year 2"
   },
   "availabilityText": "09:00-10:00, 10:00-11:00",
-  "sop": "I can coordinate messages and work with different recruitment teams.",
-  "cv": { "fileName": "cv.pdf", "sizeBytes": 204800, "downloadPath": "/api/applications/A02/cv" },
+  "sop": "I can help keep recruitment communications clear and welcoming.",
+  "cv": { "fileName": "cv.pdf", "sizeBytes": 77, "downloadPath": "/api/applications/A02/cv" },
   "assessment": null
 }
 ```
@@ -403,5 +403,6 @@ Content-Type: application/json
 
 ## Changes
 
+- 2026-12-05 (PA#4): Added the opening requests that create the starting state on a fresh seed (the same close, shortlist, generate, move, save and confirm requests as 06-results-notifications.md). Example values now match the seed: the statements of A01 and A02, the seeded CV size (77 bytes), A02 in `room-b105`, and `submittedAt` written `…` because the server sets it. No endpoint, field or status changed. Why: each contract file runs alone on a fresh seed (PA#4 marking), and this file failed 0/5 without them.
 - 2026-11-21 (PA#4): Added the PA#4 starting state (close, shortlist, generate, resolve, save and confirm through the API first; opening requests still to be written by the file's owner, tasks.md T013). An unassigned Interviewer now gets `404 INTERVIEW_NOT_FOUND` instead of `403 INTERVIEW_NOT_ASSIGNED` (README, Access Rule). Assessment is allowed once the schedule is confirmed; removed `409 INTERVIEW_NOT_COMPLETED` (rule R8; README, Business Date). Why: PA#4 seed state, S4 and R8.
 - 2026-11-18: Defined assignment-scoped list/detail DTOs, explicit private-field omissions, completed-interview state, assessment limits, immutable submission, and A01/A02 deterministic examples.

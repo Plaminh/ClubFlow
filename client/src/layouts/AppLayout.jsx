@@ -10,14 +10,27 @@ import { ROUTES } from '../routes/paths.js';
 import './AppLayout.css';
 
 /**
- * Application shell for every route: skip link, header, one <main>, footer.
+ * Application shell for every route: skip link, header, one <main>, and a demo footer in a
+ * development build only.
  * Pages render inside <Outlet />. Pages send visitors to the Sign In page
  * through the outlet context: `useOutletContext().openSignIn()` navigates to
  * /login and remembers the current location as the intended destination.
  */
+// Development only: a production build neither shows this footer nor calls /api/health for it.
+function DemoFooter() {
+  const { status } = useApiHealth();
+  return (
+    <footer className="app-layout__footer">
+      <div className="container app-layout__footer-inner">
+        <span>ClubFlow · Bản demo giao diện · dữ liệu hư cấu</span>
+        <StatusBadge status={status} />
+      </div>
+    </footer>
+  );
+}
+
 export default function AppLayout() {
   const { account, role, accounts, selectDemoAccount, signOut } = useDemoSession();
-  const { status: apiStatus } = useApiHealth();
   const navigate = useNavigate();
   const location = useLocation();
   const { pathname } = location;
@@ -92,20 +105,18 @@ export default function AppLayout() {
         profileTo={ROUTES.PROFILE}
         onSignOut={handleSignOut}
       />
-      <DemoBar
-        accounts={accounts}
-        accountId={account?.id ?? ''}
-        onAccountChange={handleDemoAccountChange}
-      />
+      {/* Demo tools publish the demo passwords, so a production build leaves them out. */}
+      {import.meta.env.DEV ? (
+        <DemoBar
+          accounts={accounts}
+          accountId={account?.id ?? ''}
+          onAccountChange={handleDemoAccountChange}
+        />
+      ) : null}
       <main id="main-content" ref={mainRef} className="container app-layout__main" tabIndex={-1}>
         <Outlet context={{ openSignIn }} />
       </main>
-      <footer className="app-layout__footer">
-        <div className="container app-layout__footer-inner">
-          <span>ClubFlow · Bản demo giao diện · dữ liệu hư cấu</span>
-          <StatusBadge status={apiStatus} />
-        </div>
-      </footer>
+      {import.meta.env.DEV ? <DemoFooter /> : null}
     </div>
   );
 }

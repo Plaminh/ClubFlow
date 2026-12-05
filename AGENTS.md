@@ -17,7 +17,7 @@ file first; layer rules are in `client/AGENTS.md` and `server/AGENTS.md`.
 
 - Root: `npm ci --ignore-scripts`, `npm run format:check`, `npm run lint`, `npm test`
   (client and mock), `npm run build`.
-- `server/`: `npm ci --ignore-scripts`, `cp .env.example .env`, `npm run seed`, `npm start`,
+- `server/`: `npm ci --ignore-scripts`, `cp .env.example .env`, `npm run migrate`, `npm run seed`, `npm start`,
   `npm test`.
 - Run the gates before every commit. A red gate is fixed, never silenced.
 - Run them under Node 22, the version CI and the marker use (for example `npx node@22 ...`); a
@@ -29,6 +29,10 @@ file first; layer rules are in `client/AGENTS.md` and `server/AGENTS.md`.
   copied from `server/.env.example`, which lists every variable with a placeholder.
 - Server layers: route -> validator/middleware -> controller -> service -> repository ->
   PostgreSQL. SQL only in repositories; request data only in `$1` placeholders.
+- Database files live outside `server/`: migrations in `database/migrations/NNN-name.sql`,
+  demo seeds in `database/seeds/NNN-name.js`. The runner stays in `server/src/db/`
+  (`npm run migrate`, `npm run seed` in `server/`); a seed module imports no npm package, it
+  gets helpers from the runner. Tests stay in `server/test/`.
 - The server implements `docs/api/` as written. Change the contract first, add a dated line to
   its `## Changes`, and commit that before the code.
 - Front end: API calls only through `client/src/services` and `apiClient`, relative `/api`

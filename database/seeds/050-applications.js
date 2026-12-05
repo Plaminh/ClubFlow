@@ -2,7 +2,7 @@ import { copyFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const sampleCv = fileURLToPath(new URL('../../../../mock/data/sample-cv.pdf', import.meta.url));
+const sampleCv = fileURLToPath(new URL('../../mock/data/sample-cv.pdf', import.meta.url));
 const applications = [
   {
     id: 'A01',

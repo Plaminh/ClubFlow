@@ -1,5 +1,5 @@
-import bcrypt from 'bcryptjs';
-
+// Seed modules import no npm package: Node resolves bare imports from this folder, which has no
+// node_modules. server/src/db/seed.js passes `hashPassword` (bcryptjs) in the second argument.
 const DEMO_PASSWORD = 'ClubFlowDemo!';
 
 // A fixed cost-10 salt keeps this public demo seed identical on every run.
@@ -62,8 +62,8 @@ const users = [
   },
 ];
 
-export default async function seed(client) {
-  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, DEMO_PASSWORD_SALT);
+export default async function seed(client, { hashPassword }) {
+  const passwordHash = await hashPassword(DEMO_PASSWORD, DEMO_PASSWORD_SALT);
 
   for (const user of users) {
     await client.query(

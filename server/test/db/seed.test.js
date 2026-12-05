@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { pool, resetDatabase, snapshotDatabase } from '../helpers/db.js';
 
 const serverRoot = fileURLToPath(new URL('../../', import.meta.url));
-const migrationsDir = fileURLToPath(new URL('../../migrations/', import.meta.url));
+const migrationsDir = fileURLToPath(new URL('../../../database/migrations/', import.meta.url));
 
 // Runs `npm run seed`'s script the way the marker does, with this process's environment.
 function runSeedCommand() {

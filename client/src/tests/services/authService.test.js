@@ -44,6 +44,7 @@ describe('authService HTTP adapter', () => {
       'exec',
       'studentA',
       'studentB',
+      'studentC',
       'int-content',
       'int-comms',
     ]);
