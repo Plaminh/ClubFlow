@@ -94,12 +94,10 @@ Order of work that follows from it: Hoàng starts with `020`–`030`, Nguyệt w
 
 ## Phase 4 — Sign-in and Applicant/Interviewer screens (Nguyệt)
 
-- [ ] T040 `010` users migration and seed (the 5 demo accounts plus `studentC`, an applicant with no application for the PA#6 live demo; `bcryptjs` hashes, cost 10)
-- [x] T041 Turns `server/test/security/auth-401.test.js` green (red since `2b5dc14`). Issue tokens with `signUserToken(user)` from `src/utils/jwt.js`. `POST /api/auth/login` (same `401` for wrong password and unknown username, `exp` ≤ 24 h), `GET /api/auth/me`, `POST /api/auth/logout`, `GET`/`PATCH /api/me/profile` (a `role` field is ignored)
-- [ ] T042 Front end: `401` clears the session and opens sign-in with a message
-- [x] T043 C1 `GET /api/campaigns/current`; "open" means `opensOn <= APP_TODAY <= closesOn` (spec FR-19)
+- [x] T040 `010` users migration and seed (the 5 demo accounts plus `studentC`, an applicant with no application for the PA#6 live demo; `bcryptjs` hashes, cost 10)
+- [x] T041 Turns `server/test/security/auth-401.test.js` green (red since `2b5dc14`). Issue tokens with `signUserToken(user)` from `src/utils/jwt.js`. `POST /api/auth/login` (same `401` for wrong password and unknown e-mail, `exp` ≤ 24 h), `GET /api/auth/me`, `POST /api/auth/logout`, `GET`/`PATCH /api/me/profile` (a `role` field is ignored)
 - [x] T042 Front end: `401` clears the session and opens sign-in with a message
-- [ ] T043 C1 `GET /api/campaigns/current`; "open" means `opensOn <= APP_TODAY <= closesOn` (spec FR-19)
+- [x] T043 C1 `GET /api/campaigns/current`; "open" means `opensOn <= APP_TODAY <= closesOn` (spec FR-19)
 - [x] T044 `050` applications; C5 `POST /api/applications` — **R2**, **R3**, **S5** (PDF magic bytes, 5 MiB, server-made name)
 - [x] T045 C6 `GET /api/me/applications` — **S4** (own applications only)
 - [x] T046 `GET /api/applications/{id}/cv` — owner, assigned interviewer, executive; served as `application/pdf` with `X-Content-Type-Options: nosniff`, never as HTML — **S4**, **S5**
@@ -121,8 +119,8 @@ Order of work that follows from it: Hoàng starts with `020`–`030`, Nguyệt w
 ## Phase 6 — Integration and hand-in (all, led by Minh)
 
 - [ ] T060 Rebuild `client/dist/` on the server; walk C1–C11 with the demo accounts; restart without seeding and check persistence
-- [ ] T061 `BACKEND.md`: team, how to run, demo accounts, data model, rules and checks (each owner writes their rows), uploads, sign-in, product owner decisions (with links), not done. In the S2 row, say that `DB_PASSWORD: ci-only-not-a-secret` in `.github/workflows/ci.yml` history is a throwaway CI value for a database that exists only inside the CI run
-- [ ] T062 `brief.md` for PA#4: the prompts actually given, pasted in order. **Every member saves their prompts as they go** — they cannot be rebuilt at the end. `SELF_ASSESSMENT_REPORT.md`
+- [x] T061 `BACKEND.md`: team, how to run, demo accounts, data model, rules and checks (each owner writes their rows), uploads, sign-in, product owner decisions (with links), not done. In the S2 row, say that `DB_PASSWORD: ci-only-not-a-secret` in `.github/workflows/ci.yml` history is a throwaway CI value for a database that exists only inside the CI run
+- [x] T062 `brief.md` for PA#4: the prompts actually given, pasted in order. **Every member saves their prompts as they go** — they cannot be rebuilt at the end. `SELF_ASSESSMENT_REPORT.md`
 - [ ] T063 Clean-copy run of the acceptance steps in spec.md, including the `node:22-slim` + `postgres:17` run with the network off; zip with `.git` and `client/dist/`, without `node_modules/`, `server/.env` and uploads
 - [ ] T064 PA#5: `HARNESS.md`, `checks/gates-final.txt`, `checks/ci-runs.png`, `git tag final`
 

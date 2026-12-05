@@ -2062,3 +2062,124 @@ By hand: The team reviews this documentation diff before accepting it. No commit
 - The prompt history around `origin/feature/pa4` was rewritten at least once: `cbdc78d` (T041, same subject as `4c85a53`) is an orphaned commit that is not in any branch; the merged T041 commit is `4c85a53`.
 - `specs/003-pa4-express-server/tasks.md` was updated in this pass so merged T041 is `[x]`, matching PR #27 / merge `9272aae`. It still shows duplicate/contradictory T042/T043 rows (both `[x]` and `[ ]`); that pre-existing inconsistency was left unchanged because only the T041 checkbox was in scope.
 - T044 is the one task whose red-first evidence remains unverifiable: no separate red commit or contemporaneous red-run record was preserved, so this record does not claim a verified red run.
+
+
+---
+
+## 2026-12-05 - PA#4 hand-in check and fixes (branch `chore/pa4-handin`)
+
+Tool: Claude Code (Claude Sonnet 5.5, then Claude Opus 5.5).
+
+Asked for: List the branches ahead of `feature/pa4` and pull `origin/feature/pa4`; read the PA#4 rubric, the ClubFlow brief and the new `contract-check.mjs` and check the repository against them; then fix every missing item on a separate branch, quickly, without running the tests again (prompts in `brief.md`).
+
+Kept: The check, on a clean clone at `9bf921a` with PostgreSQL 17: `npm ci --ignore-scripts` and `npm test` 242/242; seed twice gives the same rows; probes for sign-in, `alg: none`, S1, S3, S4, S5 all answered as the rubric says; `contract-check` per file on a fresh seed 69/76. Fixes, one commit each: opening requests in `docs/api/05-interviewer.md` with a `## Changes` line (`fe5b6c1`); `BACKEND.md` sections 1, 2, 3 (with `studentC`), 7, 8, the S2 and S3 rows and the R2, R3, S2, S3, S4, S5 checks (`c8d61c6`); `brief.md` as the PA#4 brief (`81ec021`); `SELF_ASSESSMENT_REPORT.md` for PA#4 (`a2b6276`); `tasks.md` ticks (`45f0730`); the lecturer's PA#4 `tools/contract-check.mjs` (`fd12b0b`).
+
+Changed: The assistant first wanted to measure `npm test` on one CPU in a `node:22-slim` container; Claude Code stopped that run because the machine ran low on memory, and the user then asked for the fixes without more test runs. The answer blocks of the new `BACKEND.md` checks show `"…"` for messages that were not captured from a running server.
+
+Rejected: Rewriting the history so the R2, R3 and S5 tests come before their code (a rebuilt history scores as mixed commits); it is recorded in `SELF_ASSESSMENT_REPORT.md` and `BACKEND.md` section 9 instead. Speeding up the tests without a measurement.
+
+By hand: The user asked for the separate branch and for no further test runs.
+
+Verified: No test or server code changed (`git diff feature/pa4 -- server` is empty). Not verified after the fixes: `contract-check` on `05-interviewer.md` and the new `BACKEND.md` checks, the one-CPU `npm test` time, the C1–C11 walk.
+
+Limitations: The marks in `SELF_ASSESSMENT_REPORT.md` are the assistant's proposal for the team to confirm.
+
+---
+
+## 2026-12-05 - PA#4 hand-in: raising the marks (one-CPU tests, brief, checks, C1-C11 walk)
+
+Tool: Claude Code (Claude Opus 5.5) with Claude in Chrome.
+
+Asked for: "có cách nào tăng điểm lên hàng 9 ko" (is there a way to get into the 90s), then "làm luôn đi" (do it): measure `npm test` on one CPU, recover the 2026-11-21 prompts for `brief.md`, run the contract and the `BACKEND.md` checks, walk C1-C11 in a browser.
+
+Kept: `npm test` in `node:22-slim --cpus=1 --memory=1g` next to `postgres:17`: 242/242 in 73 s (`a6cfb27`). 25 prompts of 2026-11-21 copied verbatim from the local session transcripts into `brief.md` (`5918344`). `contract-check` per file on a fresh seed: 85/85, 37/37 endpoints with an example. Every `BACKEND.md` check now starts with the requests that create its state, and each answered as written on a fresh seed (`9c8903b`). C1-C11 walked in Chrome on `client/dist/` against the server, then a restart without seeding and a restart with another `JWT_SECRET` (details in `SELF_ASSESSMENT_REPORT.md`, criterion 3).
+
+Changed: The first one-CPU runs were wrong for reasons of the assistant's own: the clean clone had no `server/.env` (every file stopped with "missing required environment variable"), then the repository mounted from Windows made vitest wait on file reads, then the copy left out `mock/` (the seed reads `mock/data/sample-cv.pdf`, so every database test failed with `ENOENT`). Copying `server/`, `docs/` and `mock/` into the container gave the real result. The first `BACKEND.md` check run failed for R5-R8, C10 and T049 because those checks described their state in words; R1 published a draft that was still incomplete; R2 showed `applications` where the contract answers `items`.
+
+Rejected: Changing the "Dữ liệu từ HTTP mock" text of the demo bar, because a client test asserts it and the rules forbid editing a test without the team; left for the team to decide.
+
+By hand: The user stopped the other Docker containers so the measurement had memory.
+
+Verified: The commands and results above. No server or test file changed (`git diff feature/pa4 -- server` is empty).
+
+Limitations: The Interviewer screen was not measured at the three widths; S5's HTML-as-PDF check is described in prose, not as a request block.
+
+---
+
+## 2026-12-05 - PA#4 hand-in: sweeps for criteria 1, 5 and 6
+
+Tool: Claude Code (Claude Opus 5.5) with Claude in Chrome.
+
+Asked for: "các phần có thể sửa được để lên điểm là ?" then "mình làm ngày đi": send the rubric's requests for criteria 1, 5 and 6 to the running server and measure the Interviewer screen at three widths.
+
+Kept: Results in `SELF_ASSESSMENT_REPORT.md` (criteria 1, 3, 5, 6). Every write endpoint answers broken JSON, missing fields, wrong types and out-of-limit values with `400` and a message per field, unknown ids `404`, never `500`; unknown fields (`role`, `isAdmin`) are ignored. Tampered, foreign-secret, `alg: none` and malformed tokens get `401`. No GET of the contract, for any applicant or interviewer, before or after confirmation or after an assessment, contains the A01 note. Injection strings in every search, filter and sort parameter return no extra rows. Interviewer and Profile screens: no horizontal scroll and one `h1` at 360, 768 and 1280 px.
+
+Changed: The first sweep sent broken JSON without `Content-Type: application/json`, so Express never parsed it and two endpoints looked like they accepted it (`200`, `204`); with the header every endpoint answers `400 INVALID_JSON`. The first role test sent a profile without its required fields and got `400`; with a complete profile the `role` field is ignored. Both were mistakes in the assistant's probe script, not in the server.
+
+Rejected: Nothing in the server needed a change.
+
+By hand: None.
+
+Verified: The probes above on a fresh seed of PostgreSQL 17; no file in `server/` or `client/` changed.
+
+Limitations: An expired token was not built by hand (it needs the server's secret); `server/test/security/auth-401.test.js` (`Auth an expired token answers 401`) covers it.
+
+---
+
+## 2026-12-05 - PA#4 hand-in: demo bar text
+
+Tool: Claude Code (Claude Opus 5.5).
+
+Asked for: "sửa đi" (fix it), after the assistant proposed replacing the PA#3 text "Dữ liệu từ HTTP mock" in the demo bar, which a client test asserted.
+
+Kept: The test first, red (`c2f9103`: the bar names "Dữ liệu từ máy chủ ClubFlow" and no longer mentions the HTTP mock or `MOCK_MODE`; 1 failed, 11 passed in `AppLayout.test.jsx`), then the code (`04bb26a`: `DemoBar.jsx` text and hint, and the results hint in `ApplicationReviewPage.jsx`). `tools/contract-check.mjs` added to `.prettierignore` (`82d8700`), since it is the lecturer's file and must stay as sent.
+
+Changed: The first edit of `DemoBar.jsx` failed `prettier --check`; formatted before the commit.
+
+Rejected: Rewording the test's other assertions; only the asserted text changed, with the team's agreement in chat.
+
+By hand: The user approved the change of the test.
+
+Verified: Client suite 292/292; `npm run format:check` clean; `eslint .` clean outside the local `.claude/worktrees/` copy (not part of the repository); production build rebuilt, no "HTTP mock" left in `client/dist/`.
+
+Limitations: None.
+
+---
+
+## 2026-12-05 - PA#4 hand-in: recovering the prompts of 2026-11-21
+
+Tool: Claude Code (Claude Sonnet 5.5).
+
+Asked for: "giờ làm sao truy lại lịch sử prompt của t ngày 21/11?" then "m thử cả 3 cách đi": get back the prompts of 2026-11-21 for `brief.md`.
+
+Kept: The first extraction used two transcripts and missed the session that did Phases 1–3. A search of `~/.claude/projects/` found it: `D--nam3-clubflow--claude-worktrees-pa4-spec/25617147-….jsonl` holds the whole day, from the first message to the GitHub issues (Phase 1–3 prompts "bắt đầu đi", "làm tiếp phase 2 đi", "phase 3 đi"). The 30 prompts from 12:04 to 14:28 UTC that `brief.md` did not have were added verbatim, each with an English translation; the day now has 55 prompts. The other two ways (`claude --teleport session_015nFxRi6tPuXPqobQFE25w6` and reading the session on claude.ai/code) were not needed: the transcript was already on this machine.
+
+Changed: My earlier statement that the Phase 1–3 prompts were only in a cloud session was wrong; I had not searched the other project folder. `brief.md`, `SELF_ASSESSMENT_REPORT.md` (criterion 8 text) and this entry were corrected; a line that called a pasted assistant text "from a cloud session" was changed to "pasted assistant text", since that detail was not in the transcript.
+
+Rejected: Relabelling Nguyệt's nine reconstructed OpenCode prompts as verbatim; no original was found on this machine.
+
+By hand: None.
+
+Verified: 55 entries of 2026-11-21 in `brief.md`; no server, client or test file changed.
+
+Limitations: The pasted product-owner answers sit inside the 12:17 prompt, as the user sent them.
+
+---
+
+## 2026-12-05 - PA#4 hand-in: clean-clone run and pull request
+
+Tool: Claude Code (Claude Sonnet 5.5).
+
+Asked for: "làm đi": push `chore/pa4-handin`, open the pull request, and run what the marker runs from a clean copy.
+
+Kept: Pull request #41 into `feature/pa4` (mergeable). A fresh clone of the pushed branch (`fc1f5c5`): no `.env` or `node_modules` tracked. In `node:22-slim` with `--cpus=1 --memory=1g` next to `postgres:17`: `npm ci --ignore-scripts`, `cp .env.example .env`, `npm test` 242/242 in 60 s. Server without `JWT_SECRET` in `.env`: stops with "missing required environment variable JWT_SECRET", exit code 1. `npm run seed`, then `npm start`, then `contract-check` for each file of `docs/api/`, with the server stopped, seeded and started again before each file: 85/85.
+
+Changed: The first run was not strict: the container has no `pkill`, so the server was not restarted between files, and the "start without `JWT_SECRET`" test unset the variable while `.env.example` still held a placeholder, so the server started. Both were mistakes in the assistant\x27s script; fixed by stopping the server by process id and by removing the line from the `.env` copy, and the run was repeated.
+
+Rejected: Stopping the user\x27s other Docker containers to free memory; the action was denied and not retried, and the run used only its own containers.
+
+By hand: None.
+
+Verified: The results above; `client/dist/` is not in Git and is added when the zip is made.
+
+Limitations: The browser walk was not repeated on the clone; it was done on the same commit\x27s build earlier today.

@@ -1,18 +1,52 @@
 # ClubFlow Back End (PA#4)
 
-The Express server in `server/` implements the contract in `docs/api/`. The sections follow the PA#4 rubric ("What BACKEND.md must contain"). Each owner writes the rows of their own screens (`specs/003-pa4-express-server/tasks.md`, T061); a section with no rows yet is still to be written.
+The Express server in `server/` implements the contract in `docs/api/`. The sections follow the PA#4 rubric ("What BACKEND.md must contain"). Each check below runs on a fresh seed (`npm run seed`, then `npm start`); where it needs a state the seed does not have, it starts with the requests that create it through the API.
 
 ## 1. Team
 
-To be written (T061).
+| Full name | Student ID |
+| --- | --- |
+| Phan Lê Anh Minh | 24127082 |
+| Huỳnh Thái Hoàng | 24127171 |
+| Hồ Phan Như Nguyệt | 24127211 |
 
 ## 2. How to run it
 
-To be written (T061).
+Database: PostgreSQL 17 (`docker compose up -d postgres` starts one on `localhost:5433`; any empty PostgreSQL 17 database works). Node.js 22. In `server/`:
+
+```sh
+npm ci --ignore-scripts
+cp .env.example .env      # then set DATABASE_URL and a long random JWT_SECRET
+npm run seed              # drops the schema, runs server/migrations/*.sql, loads the seed: the same state every run
+npm start                 # http://localhost:3001/api
+npm test                  # offline, against the empty database in DATABASE_URL; the tests create what they need
+```
+
+Front end: `npm ci` at the root, `NODE_ENV=production npm run build` in `client/`, then `npx vite preview` in `client/` (port 4173, proxies `/api` to port 3001).
+
+| Variable in `.env.example` | Meaning |
+| --- | --- |
+| `PORT` | Port the API listens on, on every interface (3001; the Vite proxy forwards `/api` there). |
+| `DATABASE_URL` | PostgreSQL connection string; the only setting used to find the database. |
+| `JWT_SECRET` | Secret that signs sign-in tokens. Without it the server stops with a message. |
+| `JWT_EXPIRES_IN` | Token lifetime in minutes or hours, at most `24h` (example `8h`). |
+| `UPLOAD_DIR` | Folder for uploaded CVs, relative to `server/` (`./uploads`), outside `src/` and ignored by Git. |
+| `APP_TODAY` | The business date "today" (`2026-11-18`, inside the seeded campaign's application period). |
 
 ## 3. Demo accounts
 
-To be written (T061).
+Every account has the password `ClubFlowDemo!`, stored only as a bcryptjs hash. Sign in with the user name: `POST /api/auth/login` with `username` and `password`.
+
+| Name in examples | Role | User name | E-mail | Password |
+| --- | --- | --- | --- | --- |
+| `exec` | Executive | `exec` | `executive@clubflow.demo.example` | `ClubFlowDemo!` |
+| `studentA` | Applicant (A01 Content, A02 Communications) | `studentA` | `minh.anh@demo.example` | `ClubFlowDemo!` |
+| `studentB` | Applicant (A03, an application of their own) | `studentB` | `quoc.bao@demo.example` | `ClubFlowDemo!` |
+| `int-content` | Interviewer, Content | `int-content` | `gia.huy@clubflow.demo.example` | `ClubFlowDemo!` |
+| `int-comms` | Interviewer, Communications | `int-comms` | `linh.tran@clubflow.demo.example` | `ClubFlowDemo!` |
+| `studentC` | Applicant with no application (new applications in the examples) | `studentC` | `lan.chi@demo.example` | `ClubFlowDemo!` |
+
+No person is both an applicant and an interviewer. The seed's internal screening note on A01 reads `Internal screening note: strong writing sample; ask about weekly availability.`
 
 ## 4. Data model
 
@@ -51,6 +85,196 @@ The seed gives A01 the Executive-only private note `Internal screening note: str
 | S4 An Applicant sees only their own applications; private notes and submission details stay hidden. Executive review endpoints answer only for the campaign in the path, and only to the Executive | `server/src/routes/applicant.routes.js`, `server/src/services/application.service.js`, and `server/src/repositories/application.repository.js` (`listByApplicant`, `toMyApplicationDto`, `findCvForDownload`); `server/src/routes/application.routes.js` and `server/src/services/application.service.js` (`getApplicationCv`: unknown, unauthorized and missing-file are the same `404`, and the stored name must resolve inside `UPLOAD_DIR`); `server/src/routes/review.routes.js` (`requireRole('executive')`) and `server/src/repositories/review.repository.js` (every query has `campaign_id = $n`); `server/src/routes/me-interviews.routes.js` and `server/src/routes/interviewer.routes.js` (`authenticate`, `requireRole('interviewer')`), `server/src/services/interview.service.js` and `server/src/repositories/interview.repository.js` (both queries filter on `i.interviewer_id = $2` and require `s.status = 'confirmed'`, and the detail never selects `private_note`) | `server/test/integration/api/my-applications.test.js`: `S4 lists only the authenticated applicant applications in contract order`, `S4 hides another applicant's applications`, `S4 never exposes the seeded private screening note or private snapshot fields`; `server/test/integration/api/review.test.js`: `S4 an application of another campaign returns 404 and nothing changes`, `S4 an unknown application returns 404 APPLICATION_NOT_FOUND`, `S4 applicants and interviewers get 403 and never the note on A01`, `S4 without a token every review endpoint returns 401`; `server/test/integration/api/application-cv.test.js`: `S4 the owning applicant downloads the seeded PDF`, `S4 another applicant's CV answers 404 APPLICATION_NOT_FOUND`, `S4 an unknown application answers 404 APPLICATION_NOT_FOUND`, `S4 a request with no token answers 401 INVALID_TOKEN`, `S4 a request with an invalid token answers 401 INVALID_TOKEN`, `S4 an executive downloads any existing application`; `server/test/integration/api/interviews.test.js`: `S4 list is interviewer-only and needs a token`, `S4 detail is interviewer-only and needs a token`, `S4 returns the permitted interview, student, statement and CV metadata`, `S4 the detail of the other assigned interviewer is its own row`, `S4 never exposes the Executive private note`, `S4 an interview assigned to someone else is 404 INTERVIEW_NOT_FOUND`, `S4 an unknown interview is 404 INTERVIEW_NOT_FOUND` |
 | S5 CV must be a PDF of at most 5 MiB and use a server-made storage name | `server/src/middleware/applicationUpload.middleware.js`, `server/src/validators/application.validators.js`, `server/src/services/application.service.js`, `server/src/routes/application.routes.js` (`GET /:applicationId/cv`, `authenticate` only), and `server/src/controllers/application.controller.js` (`downloadApplicationCv`: explicit `application/pdf`, `nosniff`, `Cache-Control: private, no-store`, sanitized inline `Content-Disposition`) | `server/test/integration/api/applications.test.js`: `S5 rejects bytes without the PDF signature even when the MIME type claims PDF`, `S5 enforces the 5 MiB upload limit`, `S5 requires exactly one CV file`; `server/test/integration/api/application-cv.test.js`: `S5 an assigned interviewer gets 404 before the schedule is confirmed`, `S5 an assigned interviewer gets 404 on a saved but unconfirmed schedule`, `S5 an assigned interviewer downloads after confirmation`, `S5 an interviewer assigned to another application gets 404 after confirmation`, `S5 a missing stored file answers 404 APPLICATION_NOT_FOUND`, `S5 a storage name outside UPLOAD_DIR answers 404 and serves no file`, `S5 an unsafe stored file name cannot inject a header` |
 | S4 Applicant notifications are owner-only | `server/src/routes/notification.routes.js` (`authenticate`, `requireRole('applicant')`), `server/src/services/notification.service.js`, and `server/src/repositories/notification.repository.js` (`listByAccount`, `countUnread`, `markAllRead`; every query filters on `account_id = $1`) | `server/test/integration/api/notifications.test.js`: `S4 hides another applicant notifications`, `S4 never marks another applicant notifications read` |
+| S2 No secret in the code or the history | `server/src/config/env.js` is the only module that reads `process.env`; every variable is required, with no fallback, and a missing `JWT_SECRET` stops the server with a message. `server/.env` is ignored by Git; `server/.env.example` has placeholders only. `DB_PASSWORD: ci-only-not-a-secret` in the history of `.github/workflows/ci.yml` is a throwaway value for a database that exists only inside the CI run. | `server/test/security/S2-secrets.test.js`: `S2 the server stops with a message when JWT_SECRET is missing, and starts when it is set`, `S2 only config/env.js reads process.env, so no other module can fall back to a default secret`, `S2 config/env.js has no fallback value for JWT_SECRET or DATABASE_URL` |
+| S3 No CORS for any origin | `server/src/app.js` has no CORS middleware: the front end calls relative `/api` paths through the Vite proxy, so no `Access-Control-Allow-Origin` header is ever sent. | `server/test/security/S3-cors.test.js`: `S3 a request from another origin gets no Access-Control-Allow-Origin header`, `S3 a preflight from another origin is not allowed` |
+
+Every protected endpoint answers `401 INVALID_TOKEN` with no token, a token signed with another secret, `alg: none`, an expired token or an edited payload (`server/src/middleware/auth.middleware.js`, `server/test/security/auth-401.test.js`).
+
+### R2 check
+
+On a fresh seed, as `studentC` (no application yet). A statement over 300 words, or an availability slot the club does not offer, is refused with a message for the field and nothing is stored (the PDF and size checks are under S5):
+
+```sh
+curl -i -X POST http://localhost:3001/api/applications \
+  -H "Authorization: Bearer {{token:studentC}}" \
+  -F "campaignId=cmp-2026-hk1" -F "positionId=pos-content" \
+  -F "email=lan.chi@demo.example" -F "faculty=Business Administration" \
+  -F "sop=Hello" -F "slotIds=slot-2300" \
+  -F "cv=@{{file:cv.pdf:200KB}};type=application/pdf"
+```
+
+```http
+HTTP/1.1 400 Bad Request
+Content-Type: application/json
+
+{ "error": "…", "code": "VALIDATION_ERROR", "fieldErrors": { "slotIds": "Choose only availability slots offered by this campaign." } }
+```
+
+```http
+GET /api/me/applications HTTP/1.1
+Authorization: Bearer {{token:studentC}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{ "items": [], … }
+```
+
+After `POST /api/campaigns/cmp-2026-hk1/close-applications` as `exec`, the same request with valid fields answers `409 APPLICATIONS_CLOSED`.
+
+### R3 check
+
+On a fresh seed. Student A applying for Content again gets `409` with the id of A01:
+
+```sh
+curl -i -X POST http://localhost:3001/api/applications \
+  -H "Authorization: Bearer {{token:studentA}}" \
+  -F "campaignId=cmp-2026-hk1" -F "positionId=pos-content" \
+  -F "email=minh.anh@demo.example" -F "faculty=Information Technology" \
+  -F "sop=I want to write for the club." -F "slotIds=slot-0900" \
+  -F "cv=@{{file:cv.pdf:200KB}};type=application/pdf"
+```
+
+```http
+HTTP/1.1 409 Conflict
+Content-Type: application/json
+
+{ "error": "…", "code": "DUPLICATE_APPLICATION", "details": { "existingApplicationId": "A01" } }
+```
+
+Applying for another position of the same campaign is allowed: `studentC` applying for `pos-content` and then `pos-comms` gets `201` twice (`A04`, `A05`), as in `docs/api/02-public-applicant.md`.
+
+### S2 check
+
+```sh
+# every commit on every branch: no .env file, no connection string with a password
+git log --all --name-only --format= | grep -E '(^|/)\.env$'
+git log --all -p | grep -E 'postgres(ql)?://[^:/@ ]+:[^@ ]+@'
+git log --all -p | grep -E '^\+.*JWT_SECRET\s*=' | sort -u   # placeholders and the CI's random value only
+
+# start the server without JWT_SECRET (in server/, with JWT_SECRET removed from .env)
+npm start
+# Configuration error: missing required environment variable JWT_SECRET.
+# Copy server/.env.example to server/.env and set every variable.
+# (exit code 1; the server does not listen)
+```
+
+### S3 check
+
+```http
+GET /api/health HTTP/1.1
+Origin: http://attacker.example
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{ "status": "ok" }
+```
+
+The answer has no `Access-Control-Allow-Origin` header (`curl -i` shows none), and a preflight `OPTIONS` from that origin gets none either.
+
+### S4 check
+
+On a fresh seed. `studentB` cannot open A01 or its CV, nor list the campaign's applications:
+
+```http
+GET /api/applications/A01/cv HTTP/1.1
+Authorization: Bearer {{token:studentB}}
+```
+
+```http
+HTTP/1.1 404 Not Found
+Content-Type: application/json
+
+{ "error": "…", "code": "APPLICATION_NOT_FOUND" }
+```
+
+```http
+GET /api/campaigns/cmp-2026-hk1/applications HTTP/1.1
+Authorization: Bearer {{token:studentB}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+
+{ "error": "…", "code": "ROLE_FORBIDDEN" }
+```
+
+`studentA` cannot shortlist (the same `403` for reject, schedule edits, confirmation and results):
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A01/screening-decision HTTP/1.1
+Authorization: Bearer {{token:studentA}}
+Content-Type: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+
+{ "error": "…", "code": "ROLE_FORBIDDEN" }
+```
+
+`int-comms` cannot read A01's interview (assigned to `int-content`), before or after confirmation:
+
+```http
+GET /api/interviews/int-A01 HTTP/1.1
+Authorization: Bearer {{token:int-comms}}
+```
+
+```http
+HTTP/1.1 404 Not Found
+Content-Type: application/json
+
+{ "error": "…", "code": "INTERVIEW_NOT_FOUND" }
+```
+
+Without a token, a CV answers `401`:
+
+```http
+GET /api/applications/A01/cv HTTP/1.1
+```
+
+```http
+HTTP/1.1 401 Unauthorized
+Content-Type: application/json
+
+{ "error": "…", "code": "INVALID_TOKEN" }
+```
+
+The note on A01 is in no answer to an applicant or an interviewer (`S4 never exposes the seeded private screening note …`, `S4 applicants and interviewers get 403 and never the note on A01`).
+
+### S5 check
+
+On a fresh seed, as `studentC`. A PDF of 5 MB plus one byte:
+
+```sh
+curl -i -X POST http://localhost:3001/api/applications \
+  -H "Authorization: Bearer {{token:studentC}}" \
+  -F "campaignId=cmp-2026-hk1" -F "positionId=pos-content" \
+  -F "email=lan.chi@demo.example" -F "faculty=Business Administration" \
+  -F "sop=I would like to write clear posts." -F "slotIds=slot-0900" \
+  -F "cv=@{{file:cv.pdf:5242881B}};type=application/pdf"
+```
+
+```http
+HTTP/1.1 413 Payload Too Large
+Content-Type: application/json
+
+{ "error": "The request is too large.", "code": "PAYLOAD_TOO_LARGE", "fieldErrors": { "cv": "The file is larger than allowed." } }
+```
+
+An HTML file named `cv.pdf` sent as `application/pdf` (`printf '<html><script>alert(1)</script></html>' > cv.pdf` first, then the same `curl` with `-F "cv=@cv.pdf;type=application/pdf"`) answers `400 VALIDATION_ERROR` with `"cv": "The file must begin with the PDF signature."`. Neither leaves a file in `UPLOAD_DIR`. A real PDF sent with `filename=../../index.js` answers `201` and is stored as `<uuid>.pdf` inside `UPLOAD_DIR`; `GET /api/applications/{id}/cv` serves it as `application/pdf` with `X-Content-Type-Options: nosniff`.
 
 ### R1 check
 
@@ -158,7 +382,42 @@ Content-Type: application/json
 }
 ```
 
-A complete campaign publishes. On a fresh seed, after `POST /api/campaigns` with the contract's example body (which has `instructions`, dates in order and a quota), the interview setup is saved:
+A complete campaign publishes. The draft above is completed through the API (instructions, dates in order, a quota):
+
+```http
+PATCH /api/campaigns/cmp-2027-hk1 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "instructions": "Upload a PDF CV and choose your available slots.",
+  "opensOn": "2027-01-10",
+  "closesOn": "2027-01-25",
+  "positions": [
+    {
+      "id": "pos-2027-content",
+      "departmentName": "Communications",
+      "name": "Content",
+      "quota": 2,
+      "description": "Create useful club content.",
+      "requirements": "Clear writing."
+    }
+  ]
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "campaign": { "id": "cmp-2027-hk1", "status": "draft", … },
+  …
+}
+```
+
+Then its interview setup is saved:
 
 ```http
 PATCH /api/campaigns/cmp-2027-hk1/interview-setup HTTP/1.1
@@ -272,6 +531,90 @@ Content-Type: application/json
 
 ### R5 check
 
+Opening requests on a fresh seed (close applications, shortlist A01, A02 and A03):
+
+```http
+POST /api/campaigns/cmp-2026-hk1/close-applications HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "campaign": {
+    "id": "cmp-2026-hk1",
+    "name": "ClubFlow 2026 Recruitment",
+    "status": "published",
+    "applicationsClosedAt": "…"
+  },
+  "phase": "closed",
+  "acceptingApplications": false
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A01/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A01",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A02/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A02",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A03/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A03",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
 On a fresh seed, after the opening requests of `docs/api/04-scheduling.md` (close applications, shortlist A01, A02 and A03), generating on the campaign's settings places A01 at 09:00 with Gia Huy, A02 at 09:30 (Student A already has 09:00) and A03 at 10:00 (its only slot), with Linh Tran, all in A-201:
 
 ```http
@@ -328,6 +671,161 @@ Content-Type: application/json
 
 ### R6 check
 
+Opening requests on a fresh seed (close applications, shortlist A01–A03, generate the draft, move A02 and A03 to `room-b105`):
+
+```http
+POST /api/campaigns/cmp-2026-hk1/close-applications HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "campaign": {
+    "id": "cmp-2026-hk1",
+    "name": "ClubFlow 2026 Recruitment",
+    "status": "published",
+    "applicationsClosedAt": "…"
+  },
+  "phase": "closed",
+  "acceptingApplications": false
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A01/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A01",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A02/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A02",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A03/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A03",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/draft/generate HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{"interviewDate": "2026-12-02", "interviewWindow": {"start": "09:00", "end": "12:00"}, "slotMinutes": 30}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+PATCH /api/campaigns/cmp-2026-hk1/schedule/draft/rows/A02 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "start": "2026-12-02T09:30:00+07:00",
+  "interviewerId": "iv-comms",
+  "roomId": "room-b105"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+PATCH /api/campaigns/cmp-2026-hk1/schedule/draft/rows/A03 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "start": "2026-12-02T10:00:00+07:00",
+  "interviewerId": "iv-comms",
+  "roomId": "room-b105"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
 On the first draft above, moving A02 to 09:00, the time of A01, is kept in the draft and makes both Conflict, each naming the other (the request and answer are in `docs/api/04-scheduling.md`). Giving A01 the room of A03 at 10:00 does the same for the room:
 
 ```http
@@ -348,6 +846,161 @@ Content-Type: application/json
 
 ### R7 check
 
+Opening requests on a fresh seed (close applications, shortlist A01–A03, generate the draft, move A02 and A03 to `room-b105`, so no conflict remains and the draft is not saved):
+
+```http
+POST /api/campaigns/cmp-2026-hk1/close-applications HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "campaign": {
+    "id": "cmp-2026-hk1",
+    "name": "ClubFlow 2026 Recruitment",
+    "status": "published",
+    "applicationsClosedAt": "…"
+  },
+  "phase": "closed",
+  "acceptingApplications": false
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A01/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A01",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A02/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A02",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A03/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A03",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/draft/generate HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{"interviewDate": "2026-12-02", "interviewWindow": {"start": "09:00", "end": "12:00"}, "slotMinutes": 30}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+PATCH /api/campaigns/cmp-2026-hk1/schedule/draft/rows/A02 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "start": "2026-12-02T09:30:00+07:00",
+  "interviewerId": "iv-comms",
+  "roomId": "room-b105"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+PATCH /api/campaigns/cmp-2026-hk1/schedule/draft/rows/A03 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "start": "2026-12-02T10:00:00+07:00",
+  "interviewerId": "iv-comms",
+  "roomId": "room-b105"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
 On the draft of the R6 check, after the conflict is resolved, a confirmation sent before the draft is saved is refused and names the condition (`DRAFT_SAVED`), and nothing changes:
 
 ```http
@@ -363,7 +1016,51 @@ Content-Type: application/json
 { "error": "Schedule cannot be confirmed.", "code": "SCHEDULE_NOT_READY", "details": { "conditions": [ …, { "code": "DRAFT_SAVED", "label": "Draft changes are saved", "met": false, "detail": "Unsaved generated draft." }, … ] } }
 ```
 
-After `POST …/schedule/draft/save`, the same request confirms the schedule: `200`, `status: "confirmed"`, every row `confirmed`. Then a second confirmation, a generate, a screening decision, a campaign edit and a close are all `409` (`SCHEDULE_ALREADY_CONFIRMED`, `SCHEDULE_CONFIRMED`, `SCHEDULE_CONFIRMED`, `CAMPAIGN_CONFIRMED`, `CAMPAIGN_LOCKED`):
+Saving the draft, the same request confirms the schedule (`200`, `status: "confirmed"`, every row `confirmed`):
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/draft/save HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "status": "draft",
+  "dirty": false,
+  "savedAt": "…",
+  "canConfirm": true,
+  …
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/confirm HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "status": "confirmed",
+  "dirty": false,
+  "confirmedAt": "…",
+  "rows": [
+    { "interviewId": "int-A01", "applicationId": "A01", "start": "2026-12-02T09:00:00+07:00", "end": "2026-12-02T09:30:00+07:00", "interviewerId": "iv-giahuy", "roomId": "room-a201", "status": "confirmed", … },
+    { "interviewId": "int-A02", "applicationId": "A02", "start": "2026-12-02T09:30:00+07:00", "end": "2026-12-02T10:00:00+07:00", "interviewerId": "iv-comms", "roomId": "room-b105", "status": "confirmed", … },
+    { "interviewId": "int-A03", "applicationId": "A03", "start": "2026-12-02T10:00:00+07:00", "end": "2026-12-02T10:30:00+07:00", "interviewerId": "iv-comms", "roomId": "room-b105", "status": "confirmed", … }
+  ],
+  …
+}
+```
+
+Then a second confirmation, a generate, a screening decision, a campaign edit and a close are all `409` (`SCHEDULE_ALREADY_CONFIRMED`, `SCHEDULE_CONFIRMED`, `SCHEDULE_CONFIRMED`, `CAMPAIGN_CONFIRMED`, `CAMPAIGN_LOCKED`):
 
 ```http
 POST /api/campaigns/cmp-2026-hk1/schedule/confirm HTTP/1.1
@@ -379,6 +1076,203 @@ Content-Type: application/json
 ```
 
 ### R8 check
+
+Opening requests on a fresh seed (close applications, shortlist A01–A03, generate, move A02 and A03 to `room-b105`, save and confirm, as in `docs/api/05-interviewer.md`):
+
+```http
+POST /api/campaigns/cmp-2026-hk1/close-applications HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "campaign": {
+    "id": "cmp-2026-hk1",
+    "name": "ClubFlow 2026 Recruitment",
+    "status": "published",
+    "applicationsClosedAt": "…"
+  },
+  "phase": "closed",
+  "acceptingApplications": false
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A01/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A01",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A02/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A02",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A03/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A03",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/draft/generate HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{"interviewDate": "2026-12-02", "interviewWindow": {"start": "09:00", "end": "12:00"}, "slotMinutes": 30}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+PATCH /api/campaigns/cmp-2026-hk1/schedule/draft/rows/A02 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "start": "2026-12-02T09:30:00+07:00",
+  "interviewerId": "iv-comms",
+  "roomId": "room-b105"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+PATCH /api/campaigns/cmp-2026-hk1/schedule/draft/rows/A03 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "start": "2026-12-02T10:00:00+07:00",
+  "interviewerId": "iv-comms",
+  "roomId": "room-b105"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/draft/save HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "status": "draft",
+  "dirty": false,
+  "savedAt": "…",
+  "canConfirm": true,
+  …
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/confirm HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "status": "confirmed",
+  "dirty": false,
+  "confirmedAt": "…",
+  "rows": [
+    { "interviewId": "int-A01", "applicationId": "A01", "start": "2026-12-02T09:00:00+07:00", "end": "2026-12-02T09:30:00+07:00", "interviewerId": "iv-giahuy", "roomId": "room-a201", "status": "confirmed", … },
+    { "interviewId": "int-A02", "applicationId": "A02", "start": "2026-12-02T09:30:00+07:00", "end": "2026-12-02T10:00:00+07:00", "interviewerId": "iv-comms", "roomId": "room-b105", "status": "confirmed", … },
+    { "interviewId": "int-A03", "applicationId": "A03", "start": "2026-12-02T10:00:00+07:00", "end": "2026-12-02T10:30:00+07:00", "interviewerId": "iv-comms", "roomId": "room-b105", "status": "confirmed", … }
+  ],
+  …
+}
+```
 
 On a fresh seed, the opening requests of `docs/api/05-interviewer.md` close applications, shortlist A01-A03, generate, save and confirm the schedule. `int-content` then submits A01's assessment (`201`); the same request again is refused, and before the confirmation the same request is refused with `SCHEDULE_NOT_CONFIRMED`. The interview date is never compared with `APP_TODAY` (FR-13):
 
@@ -417,6 +1311,203 @@ Content-Type: application/json
 `int-comms` asking for `int-A01` gets `404 INTERVIEW_NOT_FOUND`; `int-content` asking for `int-A03` gets the same. Before `POST …/schedule/confirm`, the assigned interviewer gets `409 SCHEDULE_NOT_CONFIRMED`.
 
 ### C10 check (Interviewer workspace)
+
+Opening requests on a fresh seed (the confirmed schedule of the R8 check):
+
+```http
+POST /api/campaigns/cmp-2026-hk1/close-applications HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "campaign": {
+    "id": "cmp-2026-hk1",
+    "name": "ClubFlow 2026 Recruitment",
+    "status": "published",
+    "applicationsClosedAt": "…"
+  },
+  "phase": "closed",
+  "acceptingApplications": false
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A01/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A01",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A02/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A02",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A03/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A03",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/draft/generate HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{"interviewDate": "2026-12-02", "interviewWindow": {"start": "09:00", "end": "12:00"}, "slotMinutes": 30}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+PATCH /api/campaigns/cmp-2026-hk1/schedule/draft/rows/A02 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "start": "2026-12-02T09:30:00+07:00",
+  "interviewerId": "iv-comms",
+  "roomId": "room-b105"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+PATCH /api/campaigns/cmp-2026-hk1/schedule/draft/rows/A03 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "start": "2026-12-02T10:00:00+07:00",
+  "interviewerId": "iv-comms",
+  "roomId": "room-b105"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/draft/save HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "status": "draft",
+  "dirty": false,
+  "savedAt": "…",
+  "canConfirm": true,
+  …
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/confirm HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "status": "confirmed",
+  "dirty": false,
+  "confirmedAt": "…",
+  "rows": [
+    { "interviewId": "int-A01", "applicationId": "A01", "start": "2026-12-02T09:00:00+07:00", "end": "2026-12-02T09:30:00+07:00", "interviewerId": "iv-giahuy", "roomId": "room-a201", "status": "confirmed", … },
+    { "interviewId": "int-A02", "applicationId": "A02", "start": "2026-12-02T09:30:00+07:00", "end": "2026-12-02T10:00:00+07:00", "interviewerId": "iv-comms", "roomId": "room-b105", "status": "confirmed", … },
+    { "interviewId": "int-A03", "applicationId": "A03", "start": "2026-12-02T10:00:00+07:00", "end": "2026-12-02T10:30:00+07:00", "interviewerId": "iv-comms", "roomId": "room-b105", "status": "confirmed", … }
+  ],
+  …
+}
+```
 
 On the same confirmed schedule as R8, `int-content` lists and opens only the interview assigned to them; `int-comms` lists A02 and A03 and never A01. `completed` is `true` for every returned interview: R8 allows an assessment as soon as the schedule is confirmed, so the field is the client's assessable gate and is never compared with `APP_TODAY`. The optional `campaignId` defaults to the current published campaign; an unknown id is `400 INVALID_QUERY`. Before confirmation the list answers `interviews: []` with `scheduleConfirmed: false`, and the detail answers `404 INTERVIEW_NOT_FOUND`.
 
@@ -522,7 +1613,313 @@ Content-Type: application/json
 
 ### T049 check (Applicant notifications)
 
-Publication (T056) is the only production creation path, so on a fresh seed the list is empty until T056 lands; the integration test inserts the contract's `nt-A01`/`nt-A02` (studentA) and `nt-A03` (studentB) rows directly. `studentA` sees only their own two, newest first (`nt-A02` then `nt-A01` because they share a `createdAt`); `unreadOnly=true` filters the list but `unreadCount` still counts every unread own row. A wrong role gets `403 ROLE_FORBIDDEN`, no token `401 INVALID_TOKEN`, and an invalid `unreadOnly` `400 INVALID_QUERY`. `PATCH` marks only the caller's unread rows, answers `204` even when none are unread, and never overwrites an existing `read_at`.
+Opening requests on a fresh seed (confirmed schedule, assessments, results recorded and published):
+
+```http
+POST /api/campaigns/cmp-2026-hk1/close-applications HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "campaign": {
+    "id": "cmp-2026-hk1",
+    "name": "ClubFlow 2026 Recruitment",
+    "status": "published",
+    "applicationsClosedAt": "…"
+  },
+  "phase": "closed",
+  "acceptingApplications": false
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A01/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A01",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A02/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A02",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A03/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A03",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/draft/generate HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{"interviewDate": "2026-12-02", "interviewWindow": {"start": "09:00", "end": "12:00"}, "slotMinutes": 30}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+PATCH /api/campaigns/cmp-2026-hk1/schedule/draft/rows/A02 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "start": "2026-12-02T09:30:00+07:00",
+  "interviewerId": "iv-comms",
+  "roomId": "room-b105"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+PATCH /api/campaigns/cmp-2026-hk1/schedule/draft/rows/A03 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "start": "2026-12-02T10:00:00+07:00",
+  "interviewerId": "iv-comms",
+  "roomId": "room-b105"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/draft/save HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "status": "draft",
+  "dirty": false,
+  "savedAt": "…",
+  "canConfirm": true,
+  …
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/confirm HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "status": "confirmed",
+  "dirty": false,
+  "confirmedAt": "…",
+  "rows": [
+    { "interviewId": "int-A01", "applicationId": "A01", "start": "2026-12-02T09:00:00+07:00", "end": "2026-12-02T09:30:00+07:00", "interviewerId": "iv-giahuy", "roomId": "room-a201", "status": "confirmed", … },
+    { "interviewId": "int-A02", "applicationId": "A02", "start": "2026-12-02T09:30:00+07:00", "end": "2026-12-02T10:00:00+07:00", "interviewerId": "iv-comms", "roomId": "room-b105", "status": "confirmed", … },
+    { "interviewId": "int-A03", "applicationId": "A03", "start": "2026-12-02T10:00:00+07:00", "end": "2026-12-02T10:30:00+07:00", "interviewerId": "iv-comms", "roomId": "room-b105", "status": "confirmed", … }
+  ],
+  …
+}
+```
+
+```http
+POST /api/interviews/int-A01/assessment HTTP/1.1
+Authorization: Bearer {{token:int-content}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "notes": "Clear examples and good collaboration across teams.",
+  "recommendation": "pass"
+}
+```
+
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  "id": "as-A01",
+  "interviewId": "int-A01",
+  "interviewerId": "iv-giahuy",
+  "notes": "Clear examples and good collaboration across teams.",
+  "recommendation": "pass",
+  "submittedAt": "…"
+}
+```
+
+```http
+POST /api/interviews/int-A02/assessment HTTP/1.1
+Authorization: Bearer {{token:int-comms}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "notes": "Strong coordination examples; final decision remains with the Executive.",
+  "recommendation": "fail"
+}
+```
+
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  "id": "as-A02",
+  "interviewId": "int-A02",
+  "interviewerId": "iv-comms",
+  "notes": "Strong coordination examples; final decision remains with the Executive.",
+  "recommendation": "fail",
+  "submittedAt": "…"
+}
+```
+
+```http
+PUT /api/campaigns/cmp-2026-hk1/applications/A01/final-result HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "pass" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "applicationId": "A01",
+  "decision": "pass",
+  "recordedAt": "…",
+  "publishedAt": null
+}
+```
+
+```http
+PUT /api/campaigns/cmp-2026-hk1/applications/A02/final-result HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "fail" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "applicationId": "A02",
+  "decision": "fail",
+  "recordedAt": "…",
+  "publishedAt": null
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/results/publish HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "publishedIds": ["A01", "A02"]
+}
+```
+
+Publication (T056) is the only way a notification is created, so the opening requests confirm the schedule, submit the assessments of A01 and A02, record Pass for A01 and Fail for A02 and publish, as in `docs/api/06-results-notifications.md`. `studentA` sees only their own two, newest first (`nt-A02` then `nt-A01` because they share a `createdAt`); `unreadOnly=true` filters the list but `unreadCount` still counts every unread own row. A wrong role gets `403 ROLE_FORBIDDEN`, no token `401 INVALID_TOKEN`, and an invalid `unreadOnly` `400 INVALID_QUERY`. `PATCH` marks only the caller's unread rows, answers `204` even when none are unread, and never overwrites an existing `read_at`.
 
 ```http
 GET /api/me/notifications?unreadOnly=true HTTP/1.1
@@ -571,15 +1968,29 @@ After the opening requests of `docs/api/06-results-notifications.md` (confirmed 
 
 ## 7. Sign-in
 
-To be written (T061).
+`POST /api/auth/login` answers a JWT signed with `JWT_SECRET` (`exp` from `JWT_EXPIRES_IN`, at most 24 h). The role is read from the verified token, never from a request body. A wrong password and an unknown user name get the same `401 INVALID_CREDENTIALS`.
+
+The front end keeps the token and the signed-in user in `sessionStorage` (`client/src/contexts/DemoSessionContext.jsx`) and sends it as `Authorization: Bearer …` from `client/src/services/apiClient.js`. Why: the session survives a reload of the tab, so direct routes keep working, but it ends when the tab closes and is not shared with other tabs, which suits shared lab computers. A bearer header instead of a cookie means no CSRF exposure and no CORS. The trade-off is that a script injected into the page could read it, so the app never renders HTML from data. Sign-out (`POST /api/auth/logout`) removes it, and any `401` (an expired token, or a server restarted with another `JWT_SECRET`) clears it and opens sign-in with a message.
 
 ## 8. Product owner decisions
 
-To be written (T061).
+Our questions Q-01–Q-07 were answered under "ClubFlow — questions for the product owners" in the course Facebook group: [PA#4 answers](https://www.facebook.com/share/p/1DHPpDkB2n/), recorded on 2026-11-21 in `docs/requirements/DECISIONS_AND_OPEN_QUESTIONS.md` (the earlier [PA#3 reply](https://www.facebook.com/share/p/1CVJXYupXP/)).
+
+| Question | What it decided | Where the server follows it |
+| --- | --- | --- |
+| Q-01 Scheduling | Only Shortlisted applications; by submission time, then application ID; earliest slot first, then interviewers and rooms in a fixed order; if nothing fits, Unassigned with its reason; no global optimisation. | `schedule.service.js` (`firstFit`), R5 |
+| Q-02 Time | Vietnam time (UTC+7); a closing date is accepted for the whole day and closed from 00:00 the next day. | A campaign is open when `opensOn <= APP_TODAY <= closesOn` |
+| Q-03 Editing after publish | A published campaign may still be edited while applications are open; the interview date and slots lock at the first application; everything is read-only after confirmation. | `campaign.service.js` (`editableCampaign`), R7 |
+| Q-04 Assessment | One assessment per interview; a comment is enough, a recommendation is optional; the Executive decides the result. | `assessment.service.js`, R8 |
+| Q-05 Notifications | An in-app notification on publication; e-mail is out of scope. | `notification.service.js` |
+| Q-06 Edits and overrides | Withdrawing or editing an application is optional (not built); a confirmed schedule is read-only. | R7 lock |
+| Q-07 CV storage | A PDF of at most 5 MB; each role opens only the CVs it may see, also by direct URL; the storage is ours to choose. | `UPLOAD_DIR`, `GET /api/applications/{id}/cv`, S4, S5 |
 
 ## 9. Not done
 
 | What | Why | Done by |
 | --- | --- | --- |
 | The CV endpoint behind `cv.downloadPath` (`GET /api/applications/{id}/cv`) was not in `feature/pa4` when T047 was written. | T046 has since been merged into `feature/pa4` (PR #36), so the endpoint is now available; the T047 detail still returns only the contract's `downloadPath` string, and the PDF bytes come from that endpoint. | T046 (merged) |
-| `docs/api/05-interviewer.md` still lacks the T013 opening requests its starting state names. | The file describes the state but the owner has not written the requests; `docs/api/` is outside T047's authorized files, so the integration test replicates the 04-scheduling flow instead. | Contract owner |
+| `docs/api/05-interviewer.md` lacked the opening requests its starting state names. | Added on 2026-12-05 (the same requests that open `06-results-notifications.md`). | Done |
+| Tests written first for R2, R3 and S5 (and part of S4 and R8). | Their tests arrived in the same commit as the code (`43fd65e`, `b8de116`, `b4be0aa`, `6159ec1`, `616b861`); the commit history cannot be changed afterwards. The rules hold and the tests pass. | Recorded in `SELF_ASSESSMENT_REPORT.md` |
+| `npm test` time on one CPU. | Measured on 2026-12-05 in `node:22-slim` with `--cpus=1 --memory=1g` next to `postgres:17`, after `npm ci --ignore-scripts` and `cp .env.example .env`: 242 of 242 passed in 73 s (4.5 minutes on Windows is file-system overhead). | Done |
