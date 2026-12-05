@@ -2390,3 +2390,23 @@ By hand: Minh said it; the assistant wrote it down and looked for the traces abo
 Verified: The three commits and the two entries exist; incident 3 in `HARNESS.md` cites the same CI runs.
 
 Limitations: Nothing in the repository shows what each member understood at the time.
+
+---
+
+## 2026-12-05 - PA#5 - Repository ruleset on dev
+
+Tool: none (the ruleset was created and edited by Minh on GitHub; the assistant only read it with `gh api`).
+
+Asked for: Minh turned on the ruleset `protect-shared-branches` so that `HARNESS.md` section 6 has a repository setting behind it, as the PA#5 rubric describes ("a hook or CI setting that stops the assistant").
+
+Kept: The ruleset as Minh set it: active, empty bypass list, target the default branch `dev`, rules `deletion`, `non_fast_forward`, `pull_request`, `required_status_checks` (`gates`). `HARNESS.md` and the self-assessment state exactly that, and that `main` and `feature/pa4` are not covered.
+
+Changed: The first version of the ruleset only forbade deletion and force-push, and covered `dev` only; the assistant read it with `gh api`, said so, and did not write "protected" in the dossier until Minh had added the pull request and status-check rules. A commit written in between (`d852830`) describes that first version; this entry and the following commits supersede it.
+
+Rejected: Claiming protection for `main` and `feature/pa4`; testing the ruleset by pushing to `dev`, which would have changed `dev` had the rule not worked.
+
+By hand: Everything about the ruleset: Minh created and edited it; the assistant did not change any repository setting.
+
+Verified: `gh api repos/Plaminh/ClubFlow/rules/branches/dev` lists the four rules; the same call for `main`, `feature/pa4` and `chore/pa5-harness` lists none.
+
+Limitations: The ruleset dates from 2026-12-05. A direct push to `dev` was not attempted, so enforcement rests on GitHub's own answer, not on a test.
