@@ -2410,3 +2410,23 @@ By hand: Everything about the ruleset: Minh created and edited it; the assistant
 Verified: `gh api repos/Plaminh/ClubFlow/rules/branches/dev` lists the four rules; the same call for `main`, `feature/pa4` and `chore/pa5-harness` lists none.
 
 Limitations: The ruleset dates from 2026-12-05. A direct push to `dev` was not attempted, so enforcement rests on GitHub's own answer, not on a test.
+
+---
+
+## 2026-12-05 - PA#4 - move migrations and seeds to `database/`
+
+Tool: Claude Code (Claude Sonnet 5.5).
+
+Asked for: Move every migration and seed out of `server/` into the top-level `database/` folder (`database/migrations/`, `database/seeds/`, as on `pa3-finalize`), keep the tests in `server/test/`, and replace every rule or doc line that said migrations and seeds live in `server/`.
+
+Kept: `git mv` of the nine migrations and the five seed modules, every file name and every byte of SQL unchanged (`schema_migrations` records the names, so databases teammates already migrated still match). The runners `migrate.js` and `seed.js` stay in `server/src/db/` and read `../../../database/...` through `import.meta.url`, because `server/` is the only npm project the marker installs. Two test files changed by path only (`seed.test.js`, `applications-seed.test.js`); no assertion changed. Docs: `AGENTS.md`, `server/AGENTS.md`, `README.md`, `plan.md` (decision D13, dated, with the reason), `tasks.md` (T030, T031, new T035), the three `BACKEND.md` paths and both READMEs in `database/`.
+
+Changed: `010-users.js` imported `bcryptjs`, and Node resolves a bare import from the importing file's own folder, so from `database/seeds/` it cannot reach `server/node_modules` (confirmed in a fresh clone: `ERR_MODULE_NOT_FOUND`). The seed runner now passes `hashPassword` in the second argument next to `uploadDir` and `appToday`, so seed modules import no npm package; the demo password, the salt and the stored hashes are unchanged. `050-applications.js` keeps copying `mock/data/sample-cv.pdf`, with the relative path two levels shorter. `database/package.json` holds only `"type": "module"`: without it Node warned (`MODULE_TYPELESS_PACKAGE_JSON`) and reparsed each seed because the root `package.json` has no type. `eslint.config.mjs` gives `database/**/*.js` the Node globals. Prettier and ESLint already covered `database/`.
+
+Rejected: A `package.json` with dependencies, or a workspace, for `database/` (the marker installs only `server/`). Moving the runners to `database/` (they need `pg`, `bcryptjs` and `server/src/config/env.js`). Writing the bcrypt hash into the seed as a literal (the password and salt pair would no longer be visible). Renaming the migrations to the `pa3-finalize` style `001_create_users.sql` (it would make every migrated database re-run them). Setting `"type": "module"` in the root `package.json` (it changes how the whole repository loads `.js` files).
+
+By hand: Not recorded at the time; the owner reviews the work before the pull request.
+
+Verified: Full `npm test` in `server/`: 29 files, 242 tests passed before the move and after it (base 29 files, 242 tests). `npm run seed` twice on one database gives the same `pg_dump --data-only` output, and the dump equals the one produced by the code before the move, password hashes included. `npm run migrate` answers `Schema is up to date.` on a seeded database, and `schema_migrations` lists the same nine names. Marker simulation: `git clone` of the branch, `server/.env` from `.env.example`, then only `cd server && npm ci --ignore-scripts && npm run seed && npm test` with no root `node_modules`: 29 files, 242 tests passed. Root `npm run lint`, `npm run format:check` clean; root `npm test` passes.
+
+Limitations: The `docker-compose.yml` database could not start on this machine (host port 5433 is held by another project's container), so every database check used a throwaway `postgres:17` on port 55433 with the unchanged `database/init.sql`. A seed that later needs an npm library must get it through the runner's second argument; nothing enforces that except `database/seeds/README.md` and the marker-style run above.

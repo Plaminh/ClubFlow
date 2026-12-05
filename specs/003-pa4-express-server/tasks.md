@@ -29,7 +29,7 @@ description: "Dependency-ordered tasks for the PA#4 Express server, with owners"
 ## Using the skeleton (ready since 2026-11-21)
 
 - **Setup:** `docker compose up -d` (PostgreSQL 17, no password, `clubflow` and `clubflow_test`); `cp server/.env.example server/.env`, set a long random `JWT_SECRET`, and add `TEST_DATABASE_URL=postgres://clubflow@localhost:5433/clubflow_test` so `npm test` does not wipe your dev data. In `server/`: `npm ci --ignore-scripts`, `npm run seed`, `npm start`, `npm test`.
-- **Schema:** `server/migrations/NNN-name.sql` with your number from the table below; rows in `server/src/db/seeds/NNN-name.js` (see the README in each folder).
+- **Schema:** `database/migrations/NNN-name.sql` with your number from the table below; rows in `database/seeds/NNN-name.js` (see the README in each folder). Run them with `npm run migrate` / `npm run seed` in `server/`; the tests stay in `server/test/`.
 - **Routes:** your own `server/src/routes/<area>.routes.js`, mounted with one line in `routes/index.js`. Protect with `authenticate` and `requireRole('executive')` from `middleware/auth.middleware.js`; check input with `validate({ params, query, body })` (zod schemas) from `middleware/validate.middleware.js` and read `req.validated`, never `req.body`.
 - **Refusals:** `throw new AppError(status, CODE, message, { fieldErrors, details })` from `errors/AppError.js`; the error handler writes the contract's shape. Codes are the ones in `docs/api/`.
 - **Settings:** import `env` from `config/env.js` (`env.appToday`, `env.uploadDir`, …); nothing else reads `process.env`.
@@ -86,11 +86,12 @@ Order of work that follows from it: Hoàng starts with `020`–`030`, Nguyệt w
 
 ## Phase 3 — Database skeleton (Minh)
 
-- [x] T030 Move migrations to `server/migrations/`; `migrate.js` reads `DATABASE_URL`
-- [x] T031 Seed runner: drop schema, migrate, run `src/db/seeds/*.js` in order, one transaction; same result when run twice
+- [x] T030 Move migrations to `database/migrations/` (first put in `server/`, moved 2026-12-05, plan D13); `migrate.js` reads `DATABASE_URL`
+- [x] T031 Seed runner: drop schema, migrate, run `database/seeds/*.js` in order (first inside `server/`, moved 2026-12-05, plan D13), one transaction; same result when run twice
 - [x] T032 Test helpers: global setup, `resetDatabase`, `tokenFor` (secret from `env.js`), `loginAs`; `fileParallelism: false`. Keep `npm test` under 5 minutes on one CPU (bcryptjs cost 10)
 - [x] T033 Shared 401 tests (red until Nguyệt's `/api/auth/me` exists): no token, other secret, `alg: none`, expired, edited payload — each test also sends one request that must succeed
 - [x] T034 CI: `postgres:17` service, `npm ci --ignore-scripts` and `npm test` in `server/`; drop the temporary `DB_*` variables
+- [x] T035 Move migrations and seeds to the top-level `database/` folder (plan D13): `git mv`, file names unchanged, runners in `server/src/db/` read `../../../database/`, the seed runner passes `hashPassword` so seed modules import no npm package, `database/package.json` sets `"type": "module"`; verified by `npm ci --ignore-scripts && npm run seed && npm test` in a fresh clone
 
 ## Phase 4 — Sign-in and Applicant/Interviewer screens (Nguyệt)
 
