@@ -10,7 +10,8 @@ import { ROUTES } from '../routes/paths.js';
 import './AppLayout.css';
 
 /**
- * Application shell for every route: skip link, header, one <main>, footer.
+ * Application shell for every route: skip link, header, one <main>, and a demo footer in a
+ * development build only.
  * Pages render inside <Outlet />. Pages send visitors to the Sign In page
  * through the outlet context: `useOutletContext().openSignIn()` navigates to
  * /login and remembers the current location as the intended destination.
@@ -103,12 +104,14 @@ export default function AppLayout() {
       <main id="main-content" ref={mainRef} className="container app-layout__main" tabIndex={-1}>
         <Outlet context={{ openSignIn }} />
       </main>
-      <footer className="app-layout__footer">
-        <div className="container app-layout__footer-inner">
-          <span>ClubFlow · Bản demo giao diện · dữ liệu hư cấu</span>
-          <StatusBadge status={apiStatus} />
-        </div>
-      </footer>
+      {import.meta.env.DEV ? (
+        <footer className="app-layout__footer">
+          <div className="container app-layout__footer-inner">
+            <span>ClubFlow · Bản demo giao diện · dữ liệu hư cấu</span>
+            <StatusBadge status={apiStatus} />
+          </div>
+        </footer>
+      ) : null}
     </div>
   );
 }
