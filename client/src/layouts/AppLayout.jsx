@@ -16,9 +16,21 @@ import './AppLayout.css';
  * through the outlet context: `useOutletContext().openSignIn()` navigates to
  * /login and remembers the current location as the intended destination.
  */
+// Development only: a production build neither shows this footer nor calls /api/health for it.
+function DemoFooter() {
+  const { status } = useApiHealth();
+  return (
+    <footer className="app-layout__footer">
+      <div className="container app-layout__footer-inner">
+        <span>ClubFlow · Bản demo giao diện · dữ liệu hư cấu</span>
+        <StatusBadge status={status} />
+      </div>
+    </footer>
+  );
+}
+
 export default function AppLayout() {
   const { account, role, accounts, selectDemoAccount, signOut } = useDemoSession();
-  const { status: apiStatus } = useApiHealth();
   const navigate = useNavigate();
   const location = useLocation();
   const { pathname } = location;
@@ -104,14 +116,7 @@ export default function AppLayout() {
       <main id="main-content" ref={mainRef} className="container app-layout__main" tabIndex={-1}>
         <Outlet context={{ openSignIn }} />
       </main>
-      {import.meta.env.DEV ? (
-        <footer className="app-layout__footer">
-          <div className="container app-layout__footer-inner">
-            <span>ClubFlow · Bản demo giao diện · dữ liệu hư cấu</span>
-            <StatusBadge status={apiStatus} />
-          </div>
-        </footer>
-      ) : null}
+      {import.meta.env.DEV ? <DemoFooter /> : null}
     </div>
   );
 }
