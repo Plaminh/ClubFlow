@@ -130,6 +130,7 @@ export default function AssessmentForm({ interview, onSubmit }) {
       setFocusErrors((count) => count + 1);
       return;
     }
+    setBanner(null);
     setConfirmation({
       interviewId: interview.interviewId,
       applicationId: interview.applicationId,

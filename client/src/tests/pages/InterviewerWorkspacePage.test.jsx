@@ -126,6 +126,8 @@ describe('Interviewer Workspace', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Submit Assessment' })).toBeDisabled(),
     );
+    // The refusal banner of the first, empty submit does not outlive the successful one.
+    expect(screen.queryByText('Chưa thể gửi đánh giá')).not.toBeInTheDocument();
     // The assessment was persisted by the HTTP API, not by browser state.
     expect(
       getMockApiState().assessments.find(
