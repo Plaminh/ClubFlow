@@ -167,6 +167,18 @@ describe('AppLayout', () => {
     expect(within(demo).queryByText(/bộ nhớ trình duyệt/)).not.toBeInTheDocument();
   });
 
+  it('a production build has no demo bar', async () => {
+    vi.stubEnv('DEV', false);
+    try {
+      renderApp('/');
+      await screen.findByText('Khách (chưa đăng nhập)');
+      expect(screen.queryByRole('region', { name: 'Điều khiển bản demo' })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/Đổi tài khoản nhanh/)).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('does not move focus into the page on first load (StrictMode double effects)', async () => {
     renderApp('/');
     await screen.findByText('Khách (chưa đăng nhập)');

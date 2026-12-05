@@ -19,9 +19,24 @@ describe('Sign In over HTTP', () => {
       '/',
     );
     const examples = screen.getByRole('complementary', { name: 'Tài khoản demo' });
-    for (const username of ['exec', 'studentA', 'studentB', 'int-content', 'int-comms'])
+    for (const username of ['exec', 'studentA', 'studentB', 'studentC', 'int-content', 'int-comms'])
       expect(await within(examples).findByText(username)).toBeInTheDocument();
-    expect(within(examples).getAllByText(DEMO_PASSWORD)).toHaveLength(5);
+    expect(within(examples).getAllByText(DEMO_PASSWORD)).toHaveLength(6);
+  });
+
+  it('a production build shows no demo accounts or passwords', async () => {
+    vi.stubEnv('DEV', false);
+    try {
+      renderApp(PATH);
+      await screen.findByRole('heading', { level: 1, name: 'Đăng nhập' });
+      expect(screen.getByLabelText('Tên đăng nhập')).toBeInTheDocument();
+      expect(
+        screen.queryByRole('complementary', { name: 'Tài khoản demo' }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(DEMO_PASSWORD)).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('offers no registration, recovery, or social sign-in', async () => {
