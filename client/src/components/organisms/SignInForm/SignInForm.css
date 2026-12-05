@@ -9,6 +9,7 @@
 .sign-in-form__toggle {
   min-height: var(--control-min-height);
   margin-top: var(--space-1);
+  padding-inline: 0;
 }
 
 .sign-in-form__examples {
@@ -28,5 +29,6 @@
   .sign-in-grid--single {
     grid-template-columns: minmax(0, 1fr);
     max-width: 36rem;
+    margin-inline: 0;
   }
 }

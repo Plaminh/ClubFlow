@@ -27,7 +27,8 @@
   margin-bottom: var(--space-1);
 }
 
-.profile-summary__details {
+/* Two classes: layout.css's .summary-list { margin: 0 } may load after this file. */
+.summary-list.profile-summary__details {
   margin-top: var(--space-6);
   padding-top: var(--space-4);
   border-top: 1px solid var(--color-border);

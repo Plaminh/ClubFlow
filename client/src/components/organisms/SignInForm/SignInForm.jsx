@@ -34,7 +34,7 @@ export default function SignInForm({ onSubmit, pending, serviceError, examples =
   return (
     <div className={examples.length ? 'sign-in-grid' : 'sign-in-grid sign-in-grid--single'}>
       <Card title="Thông tin đăng nhập">
-        <form onSubmit={handleSubmit} noValidate>
+        <form className="stack" onSubmit={handleSubmit} noValidate>
           {serviceError ? (
             <Alert tone="error" title="Không thể đăng nhập" live>
               <p>{serviceError.message}</p>
