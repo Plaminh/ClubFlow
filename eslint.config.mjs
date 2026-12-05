@@ -17,14 +17,14 @@ export default [
       'pgdata/**',
       'postgres-data/**',
       'client/dist/**',
-      'backend/dist/**',
+      'server/uploads/**',
       'client/coverage/**',
-      'backend/coverage/**',
+      'server/coverage/**',
       // Static HTML UI reference package (browser demo scripts), not application code.
       'docs/reference/ui/assets/**',
     ],
   },
-  
+
   // 2. Shared Baseline Rules
   {
     files: ['**/*.js', '**/*.jsx'],
@@ -34,14 +34,17 @@ export default [
     },
     rules: {
       ...js.configs.recommended.rules,
-      'no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }],
+      'no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
+      ],
       'no-undef': 'error',
     },
   },
-  
+
   // 3. Backend Configuration
   {
-    files: ['backend/**/*.js'],
+    files: ['server/**/*.js'],
     languageOptions: {
       globals: {
         ...globals.node,
@@ -58,7 +61,7 @@ export default [
       },
     },
   },
-  
+
   // 4. Frontend Configuration
   {
     files: ['client/**/*.js', 'client/**/*.jsx'],
@@ -90,10 +93,15 @@ export default [
       },
     },
   },
-  
+
   // 5. Backend Test Configuration
   {
-    files: ['backend/**/*.test.js', 'backend/**/*.test.jsx', 'backend/**/*.spec.js', 'backend/**/*.spec.jsx'],
+    files: [
+      'server/**/*.test.js',
+      'server/**/*.test.jsx',
+      'server/**/*.spec.js',
+      'server/**/*.spec.jsx',
+    ],
     languageOptions: {
       globals: {
         ...globals.node,
@@ -111,7 +119,12 @@ export default [
 
   // 6. Frontend Test Configuration
   {
-    files: ['client/**/*.test.js', 'client/**/*.test.jsx', 'client/**/*.spec.js', 'client/**/*.spec.jsx'],
+    files: [
+      'client/**/*.test.js',
+      'client/**/*.test.jsx',
+      'client/**/*.spec.js',
+      'client/**/*.spec.jsx',
+    ],
     languageOptions: {
       globals: {
         ...globals.browser,

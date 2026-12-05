@@ -1,6 +1,13 @@
 import { fireEvent, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { openAccountMenu, renderApp, signInAs, signOut } from '../helpers/renderApp.jsx';
+import { describe, expect, it, vi } from 'vitest';
+import { apiClient } from '../../services/apiClient.js';
+import {
+  openAccountMenu,
+  renderApp,
+  signInAs,
+  signOut,
+  submitSignIn,
+} from '../helpers/renderApp.jsx';
 
 const who = (text) => screen.getByText(text, { selector: '.app-header__who' });
 
@@ -17,7 +24,10 @@ describe('AppLayout', () => {
 
     expect(await screen.findByText('Khách (chưa đăng nhập)')).toBeInTheDocument();
     expect(navLinks()).toEqual(['Applicant Portal']);
-    expect(screen.getByRole('link', { name: 'Applicant Portal' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Applicant Portal' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     expect(screen.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/login');
     expect(screen.queryByRole('button', { name: /^Tài khoản của/ })).not.toBeInTheDocument();
   });
@@ -29,7 +39,10 @@ describe('AppLayout', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Create Recruitment Campaign' });
     expect(navLinks()).toEqual(['Chiến dịch', 'Duyệt hồ sơ', 'Xếp lịch', 'Trang công khai']);
-    expect(screen.getByRole('link', { name: 'Chiến dịch' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Chiến dịch' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     expect(who('Recruitment Executive · Ban tuyển dụng')).toBeInTheDocument();
   });
 
@@ -56,6 +69,41 @@ describe('AppLayout', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Applicant Portal' });
     expect(await screen.findByText('Khách (chưa đăng nhập)')).toBeInTheDocument();
+  });
+
+  it('clears the session on repeated 401s, shows one expiry message, and safely restores the destination', async () => {
+    renderApp('/executive/campaign', { accountId: 'exec-recruitment' });
+    await screen.findByRole('heading', { level: 1, name: 'Create Recruitment Campaign' });
+
+    const fetchBefore401 = globalThis.fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input, init) => {
+        if (input === '/api/401-test') {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({ error: 'Please sign in again.', code: 'INVALID_TOKEN' }),
+              { status: 401, headers: { 'content-type': 'application/json' } },
+            ),
+          );
+        }
+        return fetchBefore401(input, init);
+      }),
+    );
+
+    await Promise.allSettled([apiClient('/401-test'), apiClient('/401-test')]);
+
+    await screen.findByRole('heading', { level: 1, name: 'Đăng nhập' });
+    expect(await screen.findByText('Vui lòng đăng nhập lại để tiếp tục.')).toBeInTheDocument();
+    expect(screen.getAllByText('Vui lòng đăng nhập lại để tiếp tục.')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /^Tài khoản của/ })).not.toBeInTheDocument();
+    expect(window.sessionStorage.getItem('clubflow.demoSession')).toBeNull();
+
+    await submitSignIn('exec');
+    await screen.findByRole('button', { name: 'Preview Campaign' });
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Create Recruitment Campaign' }),
+    ).toBeInTheDocument();
   });
 
   it('keeps an Applicant on the portal after signing in there', async () => {
@@ -111,7 +159,8 @@ describe('AppLayout', () => {
     renderApp('/');
     const demo = await screen.findByRole('region', { name: 'Điều khiển bản demo' });
     expect(within(demo).getByText('Demo')).toBeInTheDocument();
-    expect(within(demo).getByText('Dữ liệu từ HTTP mock')).toBeInTheDocument();
+    expect(within(demo).getByText('Dữ liệu từ máy chủ ClubFlow')).toBeInTheDocument();
+    expect(within(demo).queryByText(/HTTP mock|MOCK_MODE/)).not.toBeInTheDocument();
     expect(within(demo).getByLabelText(/Đổi tài khoản nhanh/)).toBeInTheDocument();
     expect(within(demo).queryByLabelText('Kịch bản')).not.toBeInTheDocument();
     expect(within(demo).queryByRole('button', { name: /Đặt lại/ })).not.toBeInTheDocument();
