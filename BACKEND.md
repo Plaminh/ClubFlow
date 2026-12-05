@@ -17,7 +17,7 @@ Database: PostgreSQL 17 (`docker compose up -d postgres` starts one on `localhos
 ```sh
 npm ci --ignore-scripts
 cp .env.example .env      # then set DATABASE_URL and a long random JWT_SECRET
-npm run seed              # drops the schema, runs server/migrations/*.sql, loads the seed: the same state every run
+npm run seed              # drops the schema, runs database/migrations/*.sql, loads database/seeds/: the same state every run
 npm start                 # http://localhost:3001/api
 npm test                  # offline, against the empty database in DATABASE_URL; the tests create what they need
 ```
