@@ -13,3 +13,5 @@ docs/
 .specify/
 .agents/
 specs/
+# The course script from the lecturer, kept byte for byte
+tools/contract-check.mjs
