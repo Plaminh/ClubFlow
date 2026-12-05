@@ -2163,3 +2163,23 @@ By hand: None.
 Verified: 55 entries of 2026-11-21 in `brief.md`; no server, client or test file changed.
 
 Limitations: The pasted product-owner answers sit inside the 12:17 prompt, as the user sent them.
+
+---
+
+## 2026-12-05 - PA#4 hand-in: clean-clone run and pull request
+
+Tool: Claude Code (Claude Sonnet 5.5).
+
+Asked for: "làm đi": push `chore/pa4-handin`, open the pull request, and run what the marker runs from a clean copy.
+
+Kept: Pull request #41 into `feature/pa4` (mergeable). A fresh clone of the pushed branch (`fc1f5c5`): no `.env` or `node_modules` tracked. In `node:22-slim` with `--cpus=1 --memory=1g` next to `postgres:17`: `npm ci --ignore-scripts`, `cp .env.example .env`, `npm test` 242/242 in 60 s. Server without `JWT_SECRET` in `.env`: stops with "missing required environment variable JWT_SECRET", exit code 1. `npm run seed`, then `npm start`, then `contract-check` for each file of `docs/api/`, with the server stopped, seeded and started again before each file: 85/85.
+
+Changed: The first run was not strict: the container has no `pkill`, so the server was not restarted between files, and the "start without `JWT_SECRET`" test unset the variable while `.env.example` still held a placeholder, so the server started. Both were mistakes in the assistant\x27s script; fixed by stopping the server by process id and by removing the line from the `.env` copy, and the run was repeated.
+
+Rejected: Stopping the user\x27s other Docker containers to free memory; the action was denied and not retried, and the run used only its own containers.
+
+By hand: None.
+
+Verified: The results above; `client/dist/` is not in Git and is added when the zip is made.
+
+Limitations: The browser walk was not repeated on the clone; it was done on the same commit\x27s build earlier today.
