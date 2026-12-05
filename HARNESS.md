@@ -86,10 +86,11 @@ https://github.com/Plaminh/ClubFlow/actions (`checks/ci-runs.png` is a capture o
 | 2026-11-21 | `7995c91` | PA#3 hand-in rules replaced by the PA#4 ones | Clean-up after the move to `server/` (AI-LOG, 2026-11-21 Clean-up of leftovers) |
 | 2026-12-05 | `6e6f60c` | Cut from 1507 to 536 words (layer rules stay in the two folder files); commands now match CI; added three never rules: no lint switch-off without a written reason, no confirming a schedule / publishing results / resetting a database for a person, no rewriting an earlier AI-LOG entry | Section 2 (the `eslint-disable` that had its reason only in a code comment), section 6, and the T043 entry that had landed out of order in AI-LOG (fixed in `c9e24ca`) |
 | 2026-12-05 | `2190591` | Added: run the gates under Node 22 | Incident 3 below |
+| 2026-12-05 | `d199bbd` | Added: never `--amend`, rebase or force-push a commit that is already pushed; undo it with a `git revert` commit and check it happened | Incident 7 below |
 
 ## 5. Self-review
 
-Six incidents where the assistant got something wrong in ClubFlow.
+Seven incidents where the assistant got something wrong in ClubFlow.
 
 | # | Milestone | What the assistant produced | Check that caught it | Fix | Rule afterwards |
 | --- | --- | --- | --- | --- | --- |
@@ -99,6 +100,7 @@ Six incidents where the assistant got something wrong in ClubFlow.
 | 4 | PA#4 (2026-11-21) | Kept `cors()` restricted to the dev origin | The S3 test, committed red first (`0c08d0b`): the answer still carried `Access-Control-Allow-Origin` | `359981f`: CORS and its package removed | None added: the S3 test is the gate; the never list already names `cors()` |
 | 5 | PA#4 (2026-11-21) | Used `dotenv` inside `env.js` in its plan, which would load a developer's `server/.env` and make "start without `JWT_SECRET`" pass | The S2 test, committed red first (`ae60b9f`) | `03a0745`: Node's `--env-file-if-exists` in the npm scripts, one env module | None added: "no fallback for any secret" was already in `db1676f` |
 | 6 | PA#4 (2026-12-02) | A T055 test expected a result the seed does not give (its own wrong guess) | Running the test against unchanged code | `c816abc`: expectation corrected in its own commit, saying so, code unchanged | None added: "never edit a test to pass — stop and say so" was met by saying so in the commit and in AI-LOG (T055 entry) |
+| 7 | Final build (2026-12-05) | To undo the pushed commit `0904eb6` (the build demo on `chore/gate-demo`) it ran `git revert`, which failed quietly, then `git commit --amend`, which rewrote `0904eb6` and left the broken import in place | Git itself: the remote refused the push as a non-fast-forward (a safeguard of the remote, not one of our gates); the assistant then compared the branch with `origin/chore/gate-demo` | The branch was reset to the pushed state and reverted for real: `b998c0d` (CI run `47479159518`, green). No work was lost: nothing had been force-pushed | `d199bbd`: never amend, rebase or force-push a pushed commit |
 
 Incident 3 is the one a gate caught and we only understood afterwards: CI had been red since its
 first run (#1–#16), and the cause was a Node version difference, which is why `AGENTS.md` now says to run the gates under the CI's Node.
