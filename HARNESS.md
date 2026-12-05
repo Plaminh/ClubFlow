@@ -123,14 +123,21 @@ Steps we did not hand to the assistant, or that cannot be undone with one comman
 Work the team chose not to delegate: the questions to the product owners (Q-01 to Q-07) were posted
 by Minh himself, because scope decisions belong to the product owners and the team; the
 assistant drafted and recorded them. The matching entry is `Tool: none` in AI-LOG, 2026-12-05 "Work the team
-did itself", and "Rejected" in the 2026-11-21 entry "Product owner answers applied". We have not
-recorded a piece of work kept because we did not understand it; PA#6 will test that.
+did itself", and "Rejected" in the 2026-11-21 entry "Product owner answers applied". Work kept without understanding it well:
+the harness itself. Minh says the team accepted the rules file, the Prettier setup and the CI
+workflow that the assistant built (`db1676f`, `a397a0f`, `e46301c`; AI-LOG, 2026-11-21 PA#4
+Step 0–1, where the team agreed "after asking why") without reading them closely, and learned
+what they did later. The repository shows one trace of it: the first 16 CI runs stayed red until the
+assistant was asked to find out why (AI-LOG, 2026-11-21 "CI red since its first run"; incident 3).
+The statement was recorded on 2026-12-05 (AI-LOG, same date, "Harness understanding"); it is
+Minh's account, not something the history proves on its own.
 
 ## 7. What we would change
 
 The gate we would set up first, on day one and before any feature, is CI running the format check,
 the linter and the tests under the same Node and database versions as the grader. Ours arrived on
-2026-11-21, almost seven weeks into the project: the format check found 254 unformatted files the day it was added, and the first CI runs
+2026-11-21, almost seven weeks into the project; the AI-LOG entry of 2026-10-11 shows we considered CI
+then and rejected it as not needed yet: the format check found 254 unformatted files the day it was added, and the first CI runs
 were red for 16 runs on a test that only passed on one Node version. Every incident
 above that a gate caught was caught late for that reason. We would add a pre-commit hook for the
 format check and the linter so that the cheap failures never reach CI, and we would commit each
