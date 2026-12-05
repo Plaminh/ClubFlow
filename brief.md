@@ -964,3 +964,85 @@ các phần có thể sửa được để lên điểm là ?
 **English translation (non-verbatim):** Which parts can still be fixed to raise the mark?
 
 Follow-up, verbatim: `mình làm ngày đi` (let us do it now).
+
+## 2026-12-05 - PA#4 hand-in check - Request 7 - Replace the HTTP mock text in the demo bar
+
+**Exact prompt (verbatim):**
+
+```text
+Cả nhóm: quyết định có đổi dòng "Dữ liệu từ HTTP mock" hay không (phải sửa kèm test AppLayout.test.jsx). Nếu đổi thì tiêu chí 3 có thể lên 10.
+
+sửa đi
+```
+
+**English translation (non-verbatim):** (Quoting the assistant) The team decides whether to change the line "Dữ liệu từ HTTP mock" (it needs a change to AppLayout.test.jsx). If changed, criterion 3 can reach 10. Then: fix it.
+
+## 2026-12-05 - PA#4 hand-in check - Request 8 - Where the nine marks were lost
+
+**Exact prompt (verbatim):**
+
+```text
+rồi, hiện tại 9 điểm đó mất ở đâu
+```
+
+**English translation (non-verbatim):** OK, where are those nine marks lost now?
+
+## 2026-12-05 - PA#4 hand-in check - Request 9 - Check Nguyệt's push to feature/pa4
+
+**Exact prompt (verbatim):**
+
+```text
+nguyệt đã push phần ai-log và brief lên nhánh feature/pa4 rồi, m check xem
+```
+
+**English translation (non-verbatim):** Nguyệt has pushed the AI-LOG and brief parts to feature/pa4; check them.
+
+## 2026-12-05 - PA#4 hand-in check - Request 10 - The reconstructed prompts are hers
+
+**Exact prompt (verbatim):**
+
+```text
+t hỏi là nguyệt thì là prompt thật của nhỏ á, nhỏ thêm vào dòng đó do nhỏ hiểu lầm ý t thôi
+```
+
+**English translation (non-verbatim):** I asked Nguyệt; those are her real prompts, she added that label because she misunderstood what I meant. (The label was left as it is until she supplies the original text.)
+
+## 2026-12-05 - PA#4 hand-in check - Request 11 - Merge origin/feature/pa4
+
+**Exact prompt (verbatim):**
+
+```text
+Mình đề xuất merge `origin/feature/pa4` vào `chore/pa4-handin` và giải quyết xung đột như sau:
+
+* `brief.md`: giữ bản của mình và chèn chín entry của Nguyệt vào đúng thứ tự ngày, giữ nguyên nhãn "reconstructed".
+* `AI-LOG.md` và `tasks.md`: giữ cả hai bên.
+
+Bạn đồng ý để mình merge và giải quyết xung đột như vậy không
+
+
+merge và giải quyết xung đột đi
+```
+
+**English translation (non-verbatim):** (Quoting the assistant's proposal) Merge origin/feature/pa4 into chore/pa4-handin: keep my brief.md and insert Nguyệt's nine entries, keep both sides of AI-LOG.md and tasks.md. Then: merge and resolve the conflicts.
+
+## 2026-12-05 - PA#4 hand-in check - Request 12 - Recovering the prompts of 2026-11-21
+
+**Exact prompt (verbatim):**
+
+```text
+giờ làm sao truy lại lịch sử prompt của t ngày 21/11?
+```
+
+**English translation (non-verbatim):** How do I get back my prompt history of 21 November?
+
+Follow-up, verbatim: `m thử cả 3 cách đi` (try all three ways).
+
+## 2026-12-05 - PA#4 hand-in check - Request 13 - Is the brief updated
+
+**Exact prompt (verbatim):**
+
+```text
+rồi, cập nhật lại brief chưa
+```
+
+**English translation (non-verbatim):** OK, have you updated the brief yet?
