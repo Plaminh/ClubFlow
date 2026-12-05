@@ -159,7 +159,7 @@ describe('AppLayout', () => {
     renderApp('/');
     const demo = await screen.findByRole('region', { name: 'Điều khiển bản demo' });
     expect(within(demo).getByText('Demo')).toBeInTheDocument();
-    expect(within(demo).getByText('Dữ liệu từ máy chủ ClubFlow')).toBeInTheDocument();
+    expect(within(demo).getByText('Dữ liệu từ máy chủ')).toBeInTheDocument();
     expect(within(demo).queryByText(/HTTP mock|MOCK_MODE/)).not.toBeInTheDocument();
     expect(within(demo).getByLabelText(/Đổi tài khoản nhanh/)).toBeInTheDocument();
     expect(within(demo).queryByLabelText('Kịch bản')).not.toBeInTheDocument();
