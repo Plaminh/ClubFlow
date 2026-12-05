@@ -2143,3 +2143,23 @@ By hand: The user approved the change of the test.
 Verified: Client suite 292/292; `npm run format:check` clean; `eslint .` clean outside the local `.claude/worktrees/` copy (not part of the repository); production build rebuilt, no "HTTP mock" left in `client/dist/`.
 
 Limitations: None.
+
+---
+
+## 2026-12-05 - PA#4 hand-in: recovering the prompts of 2026-11-21
+
+Tool: Claude Code (Claude Sonnet 5.5).
+
+Asked for: "giờ làm sao truy lại lịch sử prompt của t ngày 21/11?" then "m thử cả 3 cách đi": get back the prompts of 2026-11-21 for `brief.md`.
+
+Kept: The first extraction used two transcripts and missed the session that did Phases 1–3. A search of `~/.claude/projects/` found it: `D--nam3-clubflow--claude-worktrees-pa4-spec/25617147-….jsonl` holds the whole day, from the first message to the GitHub issues (Phase 1–3 prompts "bắt đầu đi", "làm tiếp phase 2 đi", "phase 3 đi"). The 30 prompts from 12:04 to 14:28 UTC that `brief.md` did not have were added verbatim, each with an English translation; the day now has 55 prompts. The other two ways (`claude --teleport session_015nFxRi6tPuXPqobQFE25w6` and reading the session on claude.ai/code) were not needed: the transcript was already on this machine.
+
+Changed: My earlier statement that the Phase 1–3 prompts were only in a cloud session was wrong; I had not searched the other project folder. `brief.md`, `SELF_ASSESSMENT_REPORT.md` (criterion 8 text) and this entry were corrected; a line that called a pasted assistant text "from a cloud session" was changed to "pasted assistant text", since that detail was not in the transcript.
+
+Rejected: Relabelling Nguyệt's nine reconstructed OpenCode prompts as verbatim; no original was found on this machine.
+
+By hand: None.
+
+Verified: 55 entries of 2026-11-21 in `brief.md`; no server, client or test file changed.
+
+Limitations: The pasted product-owner answers sit inside the 12:17 prompt, as the user sent them.

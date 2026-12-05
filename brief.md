@@ -14,7 +14,7 @@ This file holds what the team actually gave the assistants for PA#4 (the Express
 
 ## 2026-11-21 - PA#4 kickoff - Steps 0-3, team split and GitHub issues
 
-**Record type:** Exact prompts, in order, copied on 2026-12-05 from the local Claude Code session transcripts of that day (`~/.claude/projects/D--nam3-clubflow/663b9800-….jsonl` and `cd319e1a-….jsonl`). Attachments are named by file. The contract update, server skeleton and database skeleton of that day (AI-LOG Phases 1–3) were requested in a Claude Code cloud session whose transcript is not on this machine; those prompts are not reconstructed.
+**Record type:** Exact prompts, in order, copied on 2026-12-05 from the local Claude Code session transcripts of that day (`~/.claude/projects/D--nam3-clubflow/663b9800-….jsonl` and `cd319e1a-….jsonl`, and the whole of the session that did Phases 1–3 of AI-LOG, `~/.claude/projects/D--nam3-clubflow--claude-worktrees-pa4-spec/25617147-….jsonl`). Attachments are named by file. Prompts that are pasted text from an assistant or from the product owners are marked as such in their translation line; tool output and system messages are not included.
 
 **Tool:** Claude Code (Claude Opus 5.5).
 
@@ -187,7 +187,7 @@ Ngoài bốn điểm trên:
 Bạn chốt giúp mình: (a) cách tách middleware, (b) thứ tự và cách cấp số migration, (c) có làm đăng ký không, (d) `zod` hay validator tự viết. Sau đó bạn kết nối máy, mình sẽ bắt đầu từ Bước 0.
 `````
 
-**English translation (non-verbatim):** (Pasted from the assistant in a cloud session to this one) The split of work, the migration numbering, sign-up, zod and the 403/404 rule, with four points to decide.
+**English translation (non-verbatim):** (Pasted assistant text) The split of work, the migration numbering, sign-up, zod and the 403/404 rule, with four points to decide.
 
 **2026-11-21 12:00 UTC — exact prompt (verbatim):**
 
@@ -196,6 +196,299 @@ Bạn chốt giúp mình: (a) cách tách middleware, (b) thứ tự và cách c
 `````
 
 **English translation (non-verbatim):** OK, so how do we settle the work?
+
+**2026-11-21 12:04 UTC — exact prompt (verbatim):**
+
+`````text
+đồng ý, ghi bằng tiếng anh nha
+`````
+
+**English translation (non-verbatim):** Agreed; write it in English.
+
+**2026-11-21 12:14 UTC — exact prompt (verbatim):**
+
+`````text
+2 câu hỏi gì
+`````
+
+**English translation (non-verbatim):** What are the two questions?
+
+**2026-11-21 12:17 UTC — exact prompt (verbatim):**
+
+`````text
+Chào nhóm Product Owners,
+Nhóm mình có một số câu hỏi cần làm rõ về yêu cầu nghiệp vụ và phạm vi triển khai ClubFlow:
+Q-01 — Thuật toán xếp lịch First-Fit
+Khi có nhiều tổ hợp lịch phỏng vấn hợp lệ, hệ thống cần ưu tiên theo thứ tự nào (thời gian nộp hồ sơ, khung giờ, Interviewer, phòng)? Có yêu cầu tối ưu lịch hay chỉ cần chọn tổ hợp hợp lệ đầu tiên?
+Q-02 — Quy ước ngày giờ
+Hệ thống có thống nhất sử dụng múi giờ Việt Nam (UTC+7) không? Ngày đóng đơn được tính đến 00:00 đầu ngày hay 23:59:59 cuối ngày được chọn?
+Q-03 — Chỉnh sửa chiến dịch sau khi Published
+Sau khi chiến dịch được công bố, Executive có được chỉnh sửa thông tin chiến dịch, vị trí tuyển và cấu hình phỏng vấn không? Hay toàn bộ cấu hình phải được khóa ngay khi Published, thay vì chỉ khóa sau khi lịch Confirmed?
+Q-04 — Interview Assessment
+Form Assessment cần những trường bắt buộc nào? Nhận xét có bắt buộc không? Đề xuất Pass/Fail của Interviewer là bắt buộc hay tùy chọn? Sau khi gửi, Interviewer có được chỉnh sửa Assessment không?
+Q-05 — Thông báo kết quả**
+Ngoài in-app notification theo brief, nhóm có được tích hợp thêm email tự động qua Brevo khi Executive Publish Results không? Hay cần giới hạn ở thông báo trong ứng dụng?
+**Q-06 — Chỉnh sửa và xử lý ngoại lệ**
+Hệ thống có cần hỗ trợ Applicant chỉnh sửa/rút hồ sơ đã nộp, Interviewer chỉnh sửa Assessment đã gửi hoặc Executive thay đổi lịch sau khi Confirmed không? Hay các thao tác này đều không được phép trong phạm vi đồ án?
+**Q-07 — Lưu trữ và bảo mật CV**
+Nhóm có thể sử dụng Cloudinary để lưu CV PDF ở chế độ riêng tư, PostgreSQL để lưu metadata và backend để kiểm tra quyền truy cập trước khi cho phép xem/tải file không? Hay Product Owners có yêu cầu cụ thể khác về cơ chế lưu trữ CV?
+Nhóm mình đã có phương án triển khai dự kiến cho các nội dung trên, nhưng muốn xác nhận với Product Owners trước khi chính thức triển khai backend để tránh sai lệch yêu cầu.
+Cảm ơn nhóm Product Owners!
+
+Chào nhóm, cảm ơn nhóm đã gửi câu hỏi. Nhóm Product Owners làm rõ cách ClubFlow hoạt động trong phạm vi brief như sau.
+Q-01 — Thuật toán xếp lịch First-Fit
+Hệ thống chỉ xếp các hồ sơ Shortlisted và chọn tổ hợp hợp lệ đầu tiên cho từng hồ sơ. Duyệt hồ sơ theo thời điểm nộp từ sớm đến muộn, dùng mã hồ sơ để phân thứ tự nếu trùng thời điểm. Với mỗi hồ sơ, thử khung giờ sớm nhất trước. Trong cùng khung giờ, duyệt Interviewer và phòng theo thứ tự cố định. Nếu không tìm được tổ hợp hợp lệ, đánh dấu Unassigned và hiển thị lý do để Executive xử lý trên lịch nháp. Brief không yêu cầu tối ưu toàn bộ lịch.
+Q-02 — Quy ước ngày giờ
+Dùng giờ Việt Nam (UTC+7). Hệ thống nhận hồ sơ trước thời điểm đóng đơn và ngừng nhận từ đúng mốc đó. Nếu giao diện chỉ cho chọn ngày đóng đơn, hệ thống nhận hết ngày được chọn và đóng lúc 00:00 ngày kế tiếp.
+Q-03 — Chỉnh sửa chiến dịch sau khi Published
+Sau khi Published, Executive vẫn có thể chỉnh sửa đợt tuyển. Trong thời gian nhận đơn, Executive có thể thêm vị trí, thay đổi chỉ tiêu, gia hạn hoặc đóng đơn sớm. Giữ lại vị trí đã có hồ sơ để bảo toàn liên kết với hồ sơ ứng tuyển. Ngày phỏng vấn và các khoảng giờ dùng để thu lịch rảnh của ứng viên được khóa từ khi nhận hồ sơ hợp lệ đầu tiên. Khi lịch Confirmed, cấu hình đợt, hồ sơ đã nộp và lịch chính thức chuyển sang chỉ đọc.
+Q-04 — Interview Assessment
+Interviewer được phân công gửi một bản đánh giá cho mỗi ca đã phỏng vấn. Brief chưa quy định bộ trường bắt buộc, nên nhóm có thể dùng form nhận xét đơn giản. Điểm theo tiêu chí và đề xuất Pass/Fail là tùy chọn. Executive quyết định kết quả tuyển cuối cùng. Việc sửa bản đánh giá đã gửi là tùy chọn như ở Q-06.
+Q-05 — Thông báo kết quả
+Khi Executive công bố kết quả, hệ thống gửi thông báo trong ứng dụng cho ứng viên. Đây là phần cần triển khai để đáp ứng brief. Email tự động nằm ngoài phạm vi nghiệp vụ chung. Nếu nhóm cần xác nhận việc tích hợp Brevo có phù hợp với yêu cầu kỹ thuật của bài nộp hay không, nhóm hỏi trực tiếp thầy Khánh.
+Q-06 — Chỉnh sửa và xử lý ngoại lệ
+- Applicant sửa hoặc rút hồ sơ đã nộp là tùy chọn. Nếu có hỗ trợ, chỉ cho thao tác khi đợt còn nhận đơn và hồ sơ chưa được duyệt.
+- Interviewer sửa Assessment đã gửi là tùy chọn. Nếu có hỗ trợ, chỉ Interviewer được phân công được sửa bản đánh giá của ca đó, trước khi công bố kết quả cuối.
+- Lịch đã Confirmed ở chế độ chỉ đọc. Executive chỉnh lịch trên bản nháp trước khi xác nhận. Nếu có phát sinh sau đó, CLB có thể xử lý bên ngoài hệ thống.
+Q-07 — Lưu trữ và bảo mật CV
+Về nghiệp vụ, CV phải là PDF tối đa 5 MB. Applicant chỉ được xem CV của mình, Interviewer chỉ được xem CV của hồ sơ được phân công, và Executive được xem CV thuộc đợt mình quản lý. Quyền truy cập áp dụng cả khi mở trực tiếp đường dẫn đến tệp.
+Brief không chỉ định công nghệ lưu trữ. Nếu nhóm cần xác nhận Cloudinary hoặc PostgreSQL có đáp ứng ràng buộc kỹ thuật của PA hay không, nhóm đối chiếu đề bài và hỏi trực tiếp thầy Khánh.
+`````
+
+**English translation (non-verbatim):** (The team's questions Q-01 to Q-07 to the product owners, followed by the product owners' answers, pasted into the chat.) Seven questions: first-fit order, time zone, editing after Published, assessment form, result notification, edits and exceptions, CV storage; and the answers to each.
+
+**2026-11-21 12:21 UTC — exact prompt (verbatim):**
+
+`````text
+m ghi vào link bài đăng làm gì
+`````
+
+**English translation (non-verbatim):** What is the point of writing the post link down?
+
+**2026-11-21 12:22 UTC — exact prompt (verbatim):**
+
+`````text
+https://www.facebook.com/share/p/1DHPpDkB2n/
+`````
+
+**English translation (non-verbatim):** (A link to the product owners' post.)
+
+**2026-11-21 12:27 UTC — exact prompt (verbatim):**
+
+`````text
+vậy bây h cần làm gì tiếp theo
+`````
+
+**English translation (non-verbatim):** So what do we do next?
+
+**2026-11-21 12:31 UTC — exact prompt (verbatim):**
+
+`````text
+Viêc Hoàng và Nguyệt t định khi nào xong việc của t đã rồi hãy giao, câu hỏi Q4 là gì
+`````
+
+**English translation (non-verbatim):** I plan to hand the work to Hoàng and Nguyệt only after mine is done. What is the Q-04 question?
+
+**2026-11-21 12:34 UTC — exact prompt (verbatim):**
+
+`````text
+là đang hỏi cái gì
+`````
+
+**English translation (non-verbatim):** What is it asking?
+
+**2026-11-21 12:35 UTC — exact prompt (verbatim):**
+
+`````text
+ùm, m recheck lai PA4 đi
+`````
+
+**English translation (non-verbatim):** Hmm, re-check PA4.
+
+**2026-11-21 12:37 UTC — exact prompt (verbatim):**
+
+`````text
+rồi, vậy giải quyết như thế nào, còn cần hỏi q4 ko
+`````
+
+**English translation (non-verbatim):** OK, so how do we resolve it, and do we still need to ask Q-04?
+
+**2026-11-21 12:46 UTC — exact prompt (verbatim):**
+
+`````text
+1 cho t câu hỏi đi, lưu lại prompt thì khỏi đi
+2 m merge vào luôn đi
+`````
+
+**English translation (non-verbatim):** 1. Give me the question; no need to save the prompt. 2. Merge it right away.
+
+**2026-11-21 12:48 UTC — exact prompt (verbatim):**
+
+`````text
+khỏi hỏi luôn đi, à, lần sau m làm luôn trên nhánh feature/pa4 luôn, khỏi phải merge, bước tiếp theo là gì
+`````
+
+**English translation (non-verbatim):** No need to ask. And from now on work directly on the feature/pa4 branch, no merge needed. What is the next step?
+
+**2026-11-21 12:52 UTC — exact prompt (verbatim):**
+
+`````text
+bắt đầu đi
+`````
+
+**English translation (non-verbatim):** Start.
+
+**2026-11-21 13:00 UTC — exact prompt (verbatim):**
+
+`````text
+làm tiếp phase 2 đi
+`````
+
+**English translation (non-verbatim):** Continue with phase 2.
+
+**2026-11-21 13:15 UTC — exact prompt (verbatim):**
+
+`````text
+phase 3 đi
+`````
+
+**English translation (non-verbatim):** Phase 3.
+
+**2026-11-21 13:25 UTC — exact prompt (verbatim):**
+
+`````text
+vậy phần việc của MInh đã xong rồi đk
+`````
+
+**English translation (non-verbatim):** So Minh's part is done, right?
+
+**2026-11-21 13:26 UTC — exact prompt (verbatim):**
+
+`````text
+m check lại source hiện tại thì folder backend đem xóa luôn nha
+`````
+
+**English translation (non-verbatim):** Check the current source; delete the backend folder.
+
+**2026-11-21 13:33 UTC — exact prompt (verbatim):**
+
+`````text
+vậy chỉ dùng env duy nhất trong server thôi đk, docker có ảnh hưởng ko
+`````
+
+**English translation (non-verbatim):** So only the one env file in server/ is used, right? Does Docker affect it?
+
+**2026-11-21 13:36 UTC — exact prompt (verbatim):**
+
+`````text
+oke rồi, phần cloudinary đã xóa hoàn toàn chưa
+`````
+
+**English translation (non-verbatim):** OK; is the Cloudinary part fully removed?
+
+**2026-11-21 13:40 UTC — exact prompt (verbatim):**
+
+`````text
+rồi, m rà lại repo 1 lần nữa, tìm những phần còn sót lại lúc trước, chưa được cập nhật so với thay đổi hiện tại và cập nhật bằng cách xóa chúng đi
+`````
+
+**English translation (non-verbatim):** Review the repo once more, find leftovers not updated to the current changes, and update them by deleting them.
+
+**2026-11-21 13:47 UTC — exact prompt (verbatim):**
+
+`````text
+PA3 đã được nộp rồi
+`````
+
+**English translation (non-verbatim):** PA3 has already been handed in.
+
+**2026-11-21 13:48 UTC — exact prompt (verbatim):**
+
+`````text
+sửa đi
+`````
+
+**English translation (non-verbatim):** Fix it.
+
+**2026-11-21 13:54 UTC — exact prompt (verbatim):**
+
+`````text
+file harness ở đâu
+`````
+
+**English translation (non-verbatim):** Where is the harness file?
+
+**2026-11-21 13:55 UTC — exact prompt (verbatim):**
+
+`````text
+oke rồi, qua phần chia việc cho Hoàng và Nguyệt được chưa?
+`````
+
+**English translation (non-verbatim):** OK; can we move on to splitting the work for Hoàng and Nguyệt?
+
+**2026-11-21 13:58 UTC — exact prompt (verbatim):**
+
+`````text
+như này à
+`````
+
+**English translation (non-verbatim):** Like this?
+
+**2026-11-21 13:59 UTC — exact prompt (verbatim):**
+
+`````text
+rubric có yêu cầu repo phải private ko
+`````
+
+**English translation (non-verbatim):** Does the rubric require the repository to be private?
+
+**2026-11-21 14:05 UTC — exact prompt (verbatim):**
+
+`````text
+làm sao để bật repo public
+`````
+
+**English translation (non-verbatim):** How do I make the repository public?
+
+**2026-11-21 14:06 UTC — exact prompt (verbatim):**
+
+`````text
+https://github.com/Plaminh/ClubFlow
+`````
+
+**English translation (non-verbatim):** (The repository URL.)
+
+**2026-11-21 14:23 UTC — exact prompt (verbatim):**
+
+`````text
+rồi, t muốn giao việc bằng issue á
+`````
+
+**English translation (non-verbatim):** OK, I want to hand out the work as GitHub issues.
+
+**2026-11-21 14:28 UTC — exact prompt (verbatim):**
+
+`````text
+The GitHub CLI still isn't signed in. `gh auth status` says "You are not logged into any GitHub hosts."
+
+`gh auth login` asks questions and opens a browser, and the `!` shell here can't answer them, so it stopped without signing in. Run it in a normal terminal instead, such as the VS Code integrated terminal or Windows Terminal:
+
+```powershell
+& "C:\Program Files\GitHub CLI\gh.exe" auth login --hostname github.com --git-protocol https --web
+```
+
+It prints a one-time code and opens github.com in your browser, where you enter it. Your token is stored for your Windows account, so this session will be able to use `gh` afterwards.
+
+If you'd rather use a personal access token (classic token with the `repo` and `read:org` scopes):
+
+```powershell
+"<your-token>" | & "C:\Program Files\GitHub CLI\gh.exe" auth login --with-token
+```
+
+Don't paste the token into this chat. When you're done, tell me and I'll check that the sign-in worked.
+`````
+
+**English translation (non-verbatim):** (Pasted from the assistant: how to sign in to gh in a normal terminal.)
 
 **2026-11-21 15:03 UTC — exact prompt (verbatim):**
 
