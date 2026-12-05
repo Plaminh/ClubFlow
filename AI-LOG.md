@@ -2016,3 +2016,23 @@ By hand: None.
 Verified: The probes above on a fresh seed of PostgreSQL 17; no file in `server/` or `client/` changed.
 
 Limitations: An expired token was not built by hand (it needs the server's secret); `server/test/security/auth-401.test.js` (`Auth an expired token answers 401`) covers it.
+
+---
+
+## 2026-12-05 - PA#4 hand-in: demo bar text
+
+Tool: Claude Code (Claude Opus 5.5).
+
+Asked for: "sửa đi" (fix it), after the assistant proposed replacing the PA#3 text "Dữ liệu từ HTTP mock" in the demo bar, which a client test asserted.
+
+Kept: The test first, red (`c2f9103`: the bar names "Dữ liệu từ máy chủ ClubFlow" and no longer mentions the HTTP mock or `MOCK_MODE`; 1 failed, 11 passed in `AppLayout.test.jsx`), then the code (`04bb26a`: `DemoBar.jsx` text and hint, and the results hint in `ApplicationReviewPage.jsx`). `tools/contract-check.mjs` added to `.prettierignore` (`82d8700`), since it is the lecturer's file and must stay as sent.
+
+Changed: The first edit of `DemoBar.jsx` failed `prettier --check`; formatted before the commit.
+
+Rejected: Rewording the test's other assertions; only the asserted text changed, with the team's agreement in chat.
+
+By hand: The user approved the change of the test.
+
+Verified: Client suite 292/292; `npm run format:check` clean; `eslint .` clean outside the local `.claude/worktrees/` copy (not part of the repository); production build rebuilt, no "HTTP mock" left in `client/dist/`.
+
+Limitations: None.
