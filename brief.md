@@ -461,3 +461,27 @@ bắt đầu sửa hết các mục còn thiếu đi, sửa trên 1 nhánh khác
 **English translation (non-verbatim):** Start fixing every missing item, on a sensible separate branch.
 
 Follow-ups during the same request, verbatim: `sửa luôn, chưa cần test` (fix it now, no need to run the tests yet) and `sửa lẹ,  đi, ko cần làm nhiều thứ` (fix it quickly, do not do too many things).
+
+## 2026-12-05 - PA#4 hand-in check - Request 5 - Ways to reach the 90s
+
+**Exact prompt (verbatim):**
+
+```text
+có cách nào tăng điểm lên hàng 9 ko
+```
+
+**English translation (non-verbatim):** Is there a way to raise the mark into the 90s?
+
+Follow-up, verbatim: `làm luôn đi` (do it now).
+
+## 2026-12-05 - PA#4 hand-in check - Request 6 - What else can be fixed
+
+**Exact prompt (verbatim):**
+
+```text
+các phần có thể sửa được để lên điểm là ?
+```
+
+**English translation (non-verbatim):** Which parts can still be fixed to raise the mark?
+
+Follow-up, verbatim: `mình làm ngày đi` (let us do it now).

@@ -1996,3 +1996,23 @@ By hand: The user stopped the other Docker containers so the measurement had mem
 Verified: The commands and results above. No server or test file changed (`git diff feature/pa4 -- server` is empty).
 
 Limitations: The Interviewer screen was not measured at the three widths; S5's HTML-as-PDF check is described in prose, not as a request block.
+
+---
+
+## 2026-12-05 - PA#4 hand-in: sweeps for criteria 1, 5 and 6
+
+Tool: Claude Code (Claude Opus 5.5) with Claude in Chrome.
+
+Asked for: "các phần có thể sửa được để lên điểm là ?" then "mình làm ngày đi": send the rubric's requests for criteria 1, 5 and 6 to the running server and measure the Interviewer screen at three widths.
+
+Kept: Results in `SELF_ASSESSMENT_REPORT.md` (criteria 1, 3, 5, 6). Every write endpoint answers broken JSON, missing fields, wrong types and out-of-limit values with `400` and a message per field, unknown ids `404`, never `500`; unknown fields (`role`, `isAdmin`) are ignored. Tampered, foreign-secret, `alg: none` and malformed tokens get `401`. No GET of the contract, for any applicant or interviewer, before or after confirmation or after an assessment, contains the A01 note. Injection strings in every search, filter and sort parameter return no extra rows. Interviewer and Profile screens: no horizontal scroll and one `h1` at 360, 768 and 1280 px.
+
+Changed: The first sweep sent broken JSON without `Content-Type: application/json`, so Express never parsed it and two endpoints looked like they accepted it (`200`, `204`); with the header every endpoint answers `400 INVALID_JSON`. The first role test sent a profile without its required fields and got `400`; with a complete profile the `role` field is ignored. Both were mistakes in the assistant's probe script, not in the server.
+
+Rejected: Nothing in the server needed a change.
+
+By hand: None.
+
+Verified: The probes above on a fresh seed of PostgreSQL 17; no file in `server/` or `client/` changed.
+
+Limitations: An expired token was not built by hand (it needs the server's secret); `server/test/security/auth-401.test.js` (`Auth an expired token answers 401`) covers it.
