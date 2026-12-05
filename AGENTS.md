@@ -52,6 +52,8 @@ file first; layer rules are in `client/AGENTS.md` and `server/AGENTS.md`.
 - Never put a real student's CV or personal data in a prompt, a test or the seed.
 - Never confirm a schedule, publish results or reset a database on behalf of a person.
 - Never rewrite an earlier `AI-LOG.md` entry; a correction is a new dated entry.
+- Never `--amend`, rebase or force-push a commit that is already pushed; undo it with a new
+  `git revert` commit and check that the revert really happened (`git log -1`) before committing.
 
 ## Done means
 
