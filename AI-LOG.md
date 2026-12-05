@@ -2223,3 +2223,23 @@ By hand: Minh chose where to submit PA#5 from and when to merge; the questions t
 Verified: `git cat-file` for every commit named in `HARNESS.md`; `gh run list` for the run numbers; `wc -w AGENTS.md` (566); five gates exit code 0 in a fresh `node:22-slim` copy; `git grep` finds no `.skip`, `.only` or `.todo`.
 
 Limitations: The saved gate output is for `18dcc1b`, not for the tagged commit, which differs by the `checks/` files, the self-assessment and this entry only. The format, lint and build reds were produced on purpose.
+
+---
+
+## 2026-12-05 - PA#5 - Incident 7 and the never-rewrite rule
+
+Tool: Claude Code (Claude Sonnet 5.5).
+
+Asked for: "làm việc số 2 đi": add the incident of the rewritten pushed commit (final build) to `HARNESS.md`, with its rule.
+
+Kept: `d199bbd` (`AGENTS.md`: never `--amend`, rebase or force-push a pushed commit; revert it and check that the revert happened), `a186373` (`HARNESS.md`: incident 7 and a timeline row), then `checks/gates-final.txt` and the self-assessment (total 82), one commit each. The incident itself is the one in the entry "Harness dossier, gate demonstrations and the final build" above (Changed, point 2); this entry does not edit it.
+
+Changed: The self-assessment now claims 22 of 25 for criterion 3 instead of 21, because a final-build incident exists; the total, and so the zip name, went from 81 to 82. `tag final` and the zip are made again after these commits.
+
+Rejected: Calling git's refusal an automated gate of ours: `HARNESS.md` says it was a safeguard of the remote. Adding a pre-commit hook to stop it; a rule in the never list was enough for an event that happened once.
+
+By hand: Minh asked for this change and knew it meant a new tag and zip.
+
+Verified: `git cat-file` for `d199bbd`, `b998c0d` and `0904eb6`; `git show b998c0d` removes the import that `0904eb6` added; `wc -w AGENTS.md` (598); Prettier clean.
+
+Limitations: The `final` tag is moved to the new last commit, which rewrites a published tag; the old tag pointed at `fdfabc3`.
