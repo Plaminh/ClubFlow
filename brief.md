@@ -1,13 +1,38 @@
-# ClubFlow PA#4 Assistant Brief
+# ClubFlow PA#4 — Assistant Brief
 
-This file holds what the team actually gave the assistants for PA#4 (the Express server), pasted in order. It replaces the PA#3 brief, which stays in the Git history (commit `9bf921a` and earlier). The prompts that every PA#4 request runs under are the rules file `AGENTS.md` (server stack, the "Never" list, test-first order, the commands that check *done*) and `specs/003-pa4-express-server/` (spec, plan, tasks); the PA#4 rubric and `docs/api/` are handed over as constraints.
+## Purpose
 
-## Record Policy
+This file is the record of what the team gave its AI assistants while building the PA#4 Express server, in the order it was given. It replaces the PA#3 brief, which remains in the Git history (commit `9bf921a` and earlier). The prompts are reproduced as they were written, mostly in Vietnamese, the team's working language; each is followed by an English translation.
 
-- **Exact prompt (verbatim)** means the prompt text is reproduced from the conversation. Wording, spelling, and structure are preserved.
-- **Summary (non-verbatim)** is a labeled navigation aid and is not a substitute for the exact prompt.
-- Prompts written in Vietnamese are kept verbatim and followed by an **English translation (non-verbatim)**.
-- Missing or unavailable prompts are not reconstructed.
+## Constraints the assistants worked under
+
+Every PA#4 request ran under the same standing constraints, which the prompts refer to rather than repeat:
+
+- **Contract:** the server implements `docs/api/` as written. A change to the contract comes first, with a dated line under its `## Changes`, and is committed before the code.
+- **Rules and flaws:** rules R1–R8 and security flaws S1–S5 of the PA#4 rubric are enforced by the server, and each has a test named with its identifier.
+- **Order of work:** the test is written first, run red and committed; the code that makes it green follows. A test, the contract or the seed is never edited to make something pass; the assistant stops and says so instead.
+- **Stack:** Node.js 22, Express 5, PostgreSQL 17 through `pg` (no ORM), `jsonwebtoken`, `bcryptjs`, Multer, Zod, Vitest and supertest. No package with an install script is added.
+- **Configuration:** one environment module, `server/src/config/env.js`; the variables are listed in `server/.env.example`; there is no fallback value for any secret.
+- **Never:** commit `.env`, call `cors()` without options, build a query from strings, read the role from a request body.
+- **Definition of done:** `npm ci --ignore-scripts`, `npm test`, a fresh `npm run seed`, and the checks in `BACKEND.md`.
+
+These constraints are recorded in the rules file `AGENTS.md` and in `specs/003-pa4-express-server/` (specification, plan, tasks).
+
+## Contents
+
+| Section | Period | Content |
+| --- | --- | --- |
+| PA#4 kickoff | 2026-11-21 | Planning, team split, product-owner questions, framework phases 1–3, GitHub issues |
+| Campaign, scheduling and results tasks | 2026-11-28 to 2026-12-02 | Task prompts for T050–T056 |
+| T041–T049 | 2026-11-28 to 2026-12-03 | Authentication, applications, interviewer workspace, assessments, notifications (labelled reconstructions) |
+| Hand-in check | 2026-12-05 | Repository review against the rubric, fixes, and verification |
+
+## Record policy
+
+- **Exact prompt (verbatim):** the text is copied from the conversation with its wording, spelling and structure preserved.
+- **English translation (non-verbatim):** a translation added for the reader; it never replaces the prompt.
+- **Pasted text:** where a prompt contains text pasted from an assistant or from the product owners, its translation line says so.
+- **Reconstructed prompt (not verbatim):** used only for the nine T041–T049 entries, whose original prompts were not saved; they are labelled as reconstructions and should not be read as the original wording. Apart from these, missing prompts are not reconstructed.
 
 ## PA#4
 
