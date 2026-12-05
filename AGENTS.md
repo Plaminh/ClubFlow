@@ -20,6 +20,8 @@ file first; layer rules are in `client/AGENTS.md` and `server/AGENTS.md`.
 - `server/`: `npm ci --ignore-scripts`, `cp .env.example .env`, `npm run seed`, `npm start`,
   `npm test`.
 - Run the gates before every commit. A red gate is fixed, never silenced.
+- Run them under Node 22, the version CI and the marker use (for example `npx node@22 ...`); a
+  gate that is green only on a newer Node is red.
 
 ## Conventions
 
