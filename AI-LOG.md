@@ -2370,3 +2370,23 @@ Limitations: Commits are grouped by author date on the machine that made them (U
 - `a69d2ec` Plaminh: docs: update PA3 self-assessment with C8, contract and test figures
 - `d4523e6` Plaminh: docs: put AI-LOG and self-assessment in the course template format
 - `8f34dd0` Plaminh: docs: add English translations to brief.md and fix FRONTEND.md figures
+
+---
+
+## 2026-12-05 - PA#5 - Harness understanding
+
+Tool: Claude Code (Claude Sonnet 5.5).
+
+Asked for: Minh, on being asked which piece of work the team kept without understanding it: "phần không hiểu chính là harness" (the part we did not understand is the harness itself). This entry records that statement for `HARNESS.md` section 6.
+
+Kept: The statement as Minh's account, written on 2026-12-05. Two things in the repository fit it: the rules file, Prettier setup and CI workflow were made in assistant sessions and committed as they came (`db1676f`, `a397a0f`, `e46301c`; entry "PA#4 Step 0–1", where the team agreed to three proposals "after asking why"), and the first 16 CI runs stayed red until the assistant was asked why (entry "CI red since its first run").
+
+Changed: Nothing in earlier entries. `HARNESS.md` section 6 no longer says that no such work was recorded.
+
+Rejected: Presenting the statement as something the history proves, or dating it earlier: it is a later account and is labelled as one.
+
+By hand: Minh said it; the assistant wrote it down and looked for the traces above.
+
+Verified: The three commits and the two entries exist; incident 3 in `HARNESS.md` cites the same CI runs.
+
+Limitations: Nothing in the repository shows what each member understood at the time.
