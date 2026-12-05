@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../services/apiClient.js';
+import { getHealth } from '../../services/healthService.js';
 import {
   openAccountMenu,
   renderApp,
@@ -159,12 +160,38 @@ describe('AppLayout', () => {
     renderApp('/');
     const demo = await screen.findByRole('region', { name: 'Điều khiển bản demo' });
     expect(within(demo).getByText('Demo')).toBeInTheDocument();
-    expect(within(demo).getByText('Dữ liệu từ máy chủ ClubFlow')).toBeInTheDocument();
+    expect(within(demo).getByText('Dữ liệu từ máy chủ')).toBeInTheDocument();
     expect(within(demo).queryByText(/HTTP mock|MOCK_MODE/)).not.toBeInTheDocument();
     expect(within(demo).getByLabelText(/Đổi tài khoản nhanh/)).toBeInTheDocument();
     expect(within(demo).queryByLabelText('Kịch bản')).not.toBeInTheDocument();
     expect(within(demo).queryByRole('button', { name: /Đặt lại/ })).not.toBeInTheDocument();
     expect(within(demo).queryByText(/bộ nhớ trình duyệt/)).not.toBeInTheDocument();
+  });
+
+  it('a production build has no demo bar and no demo footer', async () => {
+    vi.stubEnv('DEV', false);
+    try {
+      renderApp('/');
+      await screen.findByText('Khách (chưa đăng nhập)');
+      expect(screen.queryByRole('region', { name: 'Điều khiển bản demo' })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/Đổi tài khoản nhanh/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+      expect(screen.queryByText(/Bản demo giao diện|API connected/)).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('a production build does not call /api/health', async () => {
+    vi.stubEnv('DEV', false);
+    getHealth.mockClear();
+    try {
+      renderApp('/');
+      await screen.findByText('Khách (chưa đăng nhập)');
+      expect(getHealth).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('does not move focus into the page on first load (StrictMode double effects)', async () => {
