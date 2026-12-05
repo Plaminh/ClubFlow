@@ -98,7 +98,7 @@ Order of work that follows from it: Hoàng starts with `020`–`030`, Nguyệt w
 - [x] T041 Turns `server/test/security/auth-401.test.js` green (red since `2b5dc14`). Issue tokens with `signUserToken(user)` from `src/utils/jwt.js`. `POST /api/auth/login` (same `401` for wrong password and unknown e-mail, `exp` ≤ 24 h), `GET /api/auth/me`, `POST /api/auth/logout`, `GET`/`PATCH /api/me/profile` (a `role` field is ignored)
 - [x] T042 Front end: `401` clears the session and opens sign-in with a message
 - [x] T043 C1 `GET /api/campaigns/current`; "open" means `opensOn <= APP_TODAY <= closesOn` (spec FR-19)
-- [x] T044 `050` applications; C5 `POST /api/applications` — **R2**, **R3**, **S5** (PDF magic bytes, 5 MB, server-made name)
+- [x] T044 `050` applications; C5 `POST /api/applications` — **R2**, **R3**, **S5** (PDF magic bytes, 5 MiB, server-made name)
 - [x] T045 C6 `GET /api/me/applications` — **S4** (own applications only)
 - [x] T046 `GET /api/applications/{id}/cv` — owner, assigned interviewer, executive; served as `application/pdf` with `X-Content-Type-Options: nosniff`, never as HTML — **S4**, **S5**
 - [x] T047 C10 `GET /api/me/interviews`, `GET /api/interviews/{id}` — **S4**, no screening note

@@ -405,6 +405,192 @@ Close out PR1 and save this prompt into brief.
 Xóa worktree riêng bạn mới tạo.
 `````
 
+## PA#4 T041–T049 — reconstructed prompts
+
+The nine entries below document PA#4 tasks T041–T049. Their original OpenCode prompts were not captured in this file, in `AI-LOG.md`, in the commit messages or anywhere else in the repository at the time, so the prompt in each entry is a concise **reconstruction** derived from the task statement in `tasks.md`, the merged feature commit, the tests and the contemporaneous `AI-LOG.md` entry. Every prompt is labeled **reconstructed (not verbatim)** and must not be read as historical wording.
+
+This is a deliberate departure from the PA#3 record policy above (which does not reconstruct missing prompts), made only because a later documentation request explicitly asked for clearly labeled reconstructions. The dates are the feature-commit dates, not necessarily the dates the requests were sent.
+
+## 2026-11-28 - PA#4 T041 - Authentication and profile API
+
+**Record type:** Reconstructed prompt (not verbatim).
+
+**Reconstructed prompt (not verbatim):**
+
+`````text
+Implement PA#4 T041, the authentication and profile API, on a branch from the current PA#4 base. Make the existing red server/test/security/auth-401.test.js green and add Supertest integration coverage for login, current user, logout and the caller's own profile. Issue tokens with the existing signUserToken(user); take the login name from the contract's username field and keep the same 401 answer for an unknown username and a wrong password; take the role from the verified token, never from the request body. GET/PATCH /api/me/profile must expose only the contract's profile fields, ignore a role field and reject an e-mail already used by another account. Do not change the API contract or any T040 migration/seed file, and do not add token revocation, e-mail login or client-selected roles.
+`````
+
+**Objective:** Add the server-side authentication and own-profile endpoints for PA#4, and turn the shared protected-endpoint token tests green.
+
+**Scope:** `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`, `GET`/`PATCH /api/me/profile`, the auth/profile routes, controllers, services, repository operations and Zod validators, plus `server/test/integration/api/auth-profile.test.js`.
+
+**Constraints and prohibited changes:** Reuse `authenticate`, `validate()` and `signUserToken`; keep logout stateless; never read the role from the body; do not edit `docs/api/`, the T040 migration/seed, `server/test/security/auth-401.test.js` or unrelated features.
+
+**Expected implementation:** Route → validator/middleware → controller → service → repository, with `bcryptjs` password checks, login keyed by the contract's `username` field (`email` is a profile field only), a contract-shaped User DTO, the same `401 INVALID_CREDENTIALS` for an unknown username and a wrong password, and profile updates that ignore `role` and unknown fields.
+
+**Verification required:** `auth-profile.test.js` green (8 tests), the previously red `auth-401.test.js` green (5 tests), the T040 migration/seed tests green (3 tests), the full `server` suite green (13 files, 55 tests), and root `lint`, `format:check` and `git diff --check` clean.
+
+## 2026-11-29 - PA#4 T042 - Client session expiry on HTTP 401
+
+**Record type:** Reconstructed prompt (not verbatim).
+
+**Reconstructed prompt (not verbatim):**
+
+`````text
+Implement PA#4 T042 in the client. When an authenticated API request returns HTTP 401, clear the active session and open the sign-in screen with a message, then return the user to the page they were trying to reach after a successful sign-in. Register this behaviour through the existing apiClient and DemoSessionProvider so it is shared, show the expiry message only once for repeated 401s, and keep the existing 403 and 409 business-error handling unchanged. Do not call the logout endpoint, do not redirect on other errors, and do not add a second session store or auth mechanism. Add or update the client tests, then run the client suite and the root checks.
+`````
+
+**Objective:** Make an authenticated HTTP 401 clear the session and send the user to sign-in with a one-time message, without changing other error paths.
+
+**Scope:** Client `apiClient`, `DemoSessionContext` and `SignInPage`, plus the related client tests (`apiClient.test.js`, `AppRoutes.test.jsx`, `AppLayout.test.jsx`).
+
+**Constraints and prohibited changes:** Keep the existing bearer-token provider, React Router hierarchy, sign-in form and shared Alert; preserve 409 and other business-error behaviour; no logout call, no redirect for 403/409, no new state library.
+
+**Expected implementation:** An unauthorized callback registered by the session provider; a 401 for the current token clears `sessionStorage` and user state, navigates to `/login`, shows a one-time session-expired alert, and carries the intended route through the existing role-safe post-login navigation.
+
+**Verification required:** Targeted client tests (4 files, 59 tests) and the full client suite (31 files, 291 tests) green; root `lint`, `format:check` and `git diff --check` clean. No browser walkthrough was recorded.
+
+## 2026-11-29 - PA#4 T043 - Current public campaign
+
+**Record type:** Reconstructed prompt (not verbatim).
+
+**Reconstructed prompt (not verbatim):**
+
+`````text
+Implement PA#4 T043, the public C1 endpoint GET /api/campaigns/current, on a branch from the current PA#4 base. Return the current published campaign in the contract's public shape, with the phase derived from APP_TODAY using the inclusive rule (a campaign is open when opensOn <= APP_TODAY <= closesOn). Keep the static route ahead of the authenticated campaign-id route, answer 404 NO_PUBLIC_CAMPAIGN when no published campaign exists, and add real-HTTP integration tests for the open, before-open, after-open, boundary and unauthenticated cases. Do not change the API contract or unrelated campaign-management behaviour.
+`````
+
+**Objective:** Provide the public current-campaign endpoint used by the applicant landing screen, with a date-derived phase.
+
+**Scope:** `GET /api/campaigns/current` in the existing campaign controller, repository, routes and service, plus `server/test/integration/api/current-campaign.test.js`.
+
+**Constraints and prohibited changes:** Use `env.appToday` as the business date; keep the inclusive `opensOn <= APP_TODAY <= closesOn` rule; preserve the existing campaign management routes; no API-contract change; do not implement T044–T049.
+
+**Expected implementation:** A published-campaign lookup that includes a campaign opening or closing on `APP_TODAY`, a contract-shaped response with `phase`, `404 NO_PUBLIC_CAMPAIGN` when none exists, and a static route registered before the `/:campaignId` route.
+
+**Verification required:** Focused `current-campaign.test.js` green (8 tests); full server suite run (on that base it still had the 5 pre-existing T041 `auth-401` failures that only T041 could turn green); root `lint` and `format:check` clean.
+
+## 2026-11-30 - PA#4 T044 - Application submission API (C5)
+
+**Record type:** Reconstructed prompt (not verbatim).
+
+**Reconstructed prompt (not verbatim):**
+
+`````text
+Implement PA#4 T044, the C5 application submission API (R2, R3, S5), on a branch from the current PA#4 base while preserving T041 and T043. Add migration 050 for applications and applicant availability plus its seed (A01–A03, none for studentC), and implement POST /api/applications as an applicant-only multipart endpoint. Validate the position and campaign slot, enforce one application per applicant/campaign/position in both the service and the database, accept only a real PDF (the bytes start with %PDF-), at most 5 MiB, stored under a server-made name in UPLOAD_DIR. The first application must lock interview configuration and position counts. Add the HTTP and database tests and update BACKEND.md, tasks.md and AI-LOG.md. Do not change the API contract, do not trust the MIME type or browser filename, and do not import unmerged T051 implementation work.
+`````
+
+**Objective:** Let an applicant submit one application per position with a validated CV, and make the data model and locks that later tasks depend on.
+
+**Scope:** Migration `050-applications.sql`, the `050` seed, the upload middleware, application controller/repository/route/service/validator, the campaign-service lock integration, `server/test/integration/api/applications.test.js` and `server/test/db/applications-seed.test.js`.
+
+**Constraints and prohibited changes:** No API-contract change; no client change; validate PDF magic bytes rather than MIME/filename; keep generated storage names; do not weaken or edit unrelated tests; do not import unmerged T051 code.
+
+**Expected implementation:** R2 (active published campaign), R3 (no duplicate application, service and database), S5 (PDF magic bytes, 5 MiB, one file, server-made name), generated application/availability rows, campaign application counts, interview-setup locking and position-delete protection.
+
+**Verification required:** Focused T044/T051 tests (applications, applications seed, interview setup, campaigns) green (31/31); full server suite green (19 files, 100 tests); root `lint`, `format:check` and `git diff --check` clean. Red-first evidence was not preserved as a separate commit or contemporaneous red-run record, so red-first compliance cannot be verified from repository history.
+
+## 2026-12-01 - PA#4 T045 - C6 My Applications
+
+**Record type:** Reconstructed prompt (not verbatim).
+
+**Reconstructed prompt (not verbatim):**
+
+`````text
+Implement PA#4 T045, C6 GET /api/me/applications (S4), on a branch from the current PA#4 base. Return only the authenticated applicant's own applications, in the contract's exact list shape, with an optional campaignId filter and no private fields (privateNote, studentInfo, sop, cv, applicantId). An unknown or malformed campaignId is 400 INVALID_QUERY, not 404. Order by submitted_at then id. Add the applicant route and integration tests for isolation, empty lists, the exact shape, the filter, 401 and 403. Update BACKEND.md, tasks.md and AI-LOG.md, but do not change migrations, the API contract, client code or unrelated features.
+`````
+
+**Objective:** Give an applicant a read-only, owner-scoped list of their applications in the contract shape.
+
+**Scope:** A dedicated `listByApplicant` query and `toMyApplicationDto`, the `campaignId` query validator, the list service/controller, a new `applicant.routes.js` mounted at `/me`, and `server/test/integration/api/my-applications.test.js`.
+
+**Constraints and prohibited changes:** Never expose private fields; unknown campaign is `400 INVALID_QUERY`; no migration, contract or client change; no unrelated refactor.
+
+**Expected implementation:** The nine-key contract DTO, `submitted_at` then `id` ordering, owner isolation, `{ items }` response, 401 without a token and 403 for Executive/Interviewer.
+
+**Verification required:** Focused C6 tests green (8/8); full server suite green (20 files, 108 tests); root `lint`, `format:check` and `git diff --check` clean; diff review confirming only the ten authorized files changed.
+
+## 2026-12-02 - PA#4 T046 - CV download endpoint
+
+**Record type:** Reconstructed prompt (not verbatim).
+
+**Reconstructed prompt (not verbatim):**
+
+`````text
+Implement PA#4 T046, GET /api/applications/{applicationId}/cv (S4, S5), on a branch from the current PA#4 base. Allow the owning applicant, an Executive, or the assigned Interviewer after the schedule is confirmed. Answer 404 APPLICATION_NOT_FOUND for an unknown application, an unauthorized caller or a missing/unreadable file, and 401 INVALID_TOKEN without a token. Serve the file as application/pdf with X-Content-Type-Options: nosniff, a private no-store cache header and a safe inline Content-Disposition that cannot inject a header. Add the repository query, service, controller headers, route and validator, plus the integration tests. Do not change the contract, add a migration, change the client, or alter T044/T045 behaviour.
+`````
+
+**Objective:** Serve a stored applicant CV only to the roles allowed by the contract, with safe download headers.
+
+**Scope:** `findCvForDownload` in the application repository, `getApplicationCv` in the application service, the download controller, `GET /:applicationId/cv` on the application routes, the id validator, and `server/test/integration/api/application-cv.test.js`.
+
+**Constraints and prohibited changes:** Request data only in `$1`/`$2`; one fixed query branch per role; no `requireRole` (the contract specifies only 401/404 here); no `res.download()`; no migration, contract, client or T044/T045 behaviour change.
+
+**Expected implementation:** Executive by id, applicant by id and `applicant_id`, interviewer through `interviews` and a confirmed `schedules` row; a missing file, a path outside `UPLOAD_DIR` and a missing row all become `404 APPLICATION_NOT_FOUND`; `application/pdf`, `nosniff`, `Cache-Control: private, no-store` and an inline `Content-Disposition` with an RFC 5987 form only for a non-ASCII name.
+
+**Verification required:** Focused `application-cv.test.js` green (13/13); full server suite green (25 files, 183 tests); a mutation check (removing the confirmed-schedule filter must make the saved-but-unconfirmed case fail, then restore it); root `lint`, `format:check` and `git diff --check` clean.
+
+## 2026-12-03 - PA#4 T047 - C10 interviewer workspace
+
+**Record type:** Reconstructed prompt (not verbatim).
+
+**Reconstructed prompt (not verbatim):**
+
+`````text
+Implement PA#4 T047, the C10 interviewer workspace, on a branch from the current PA#4 base: GET /api/me/interviews and GET /api/interviews/{interviewId} (S4, no screening note). Admit only the assigned interviewer, only for confirmed interviews, with the interviewer id taken from the token. Return the contract DTOs, with an optional campaignId that defaults to the current published campaign; an unknown campaignId is 400 INVALID_QUERY. Unknown, unauthorized and draft-schedule interviews must all answer the same 404 INTERVIEW_NOT_FOUND so existence is not leaked, and the detail must never expose the Executive private note. Write the Supertest tests red first and update BACKEND.md, tasks.md and AI-LOG.md. Do not change the contract, the client, T046 or T056.
+`````
+
+**Objective:** Let an interviewer list their confirmed assigned interviews and read one interview's permitted detail.
+
+**Scope:** `interview.repository.js` (`listConfirmedAssigned`, `findAssignedDetail`), `interview.service.js`, `interview.controller.js`, `interview.validators.js`, `me-interviews.routes.js`, the detail route on `interviewer.routes.js`, and `server/test/integration/api/interviews.test.js`.
+
+**Constraints and prohibited changes:** Filter on `interviewer_id` and `status = 'confirmed'`; never select `private_note`; interviewer id always from `req.user.id`; no contract, client, T046 or T056 change; do not edit `docs/api/`.
+
+**Expected implementation:** Contract list/detail DTOs, `availabilityText` from the campaign slots, `completed = true` for confirmed assigned rows, an optional `campaignId` defaulting to the current published campaign, and identical `404 INTERVIEW_NOT_FOUND` for unknown/unauthorized/draft.
+
+**Verification required:** Focused `interviews.test.js` green (15/15, written red first); full server suite green (25 files, 185 tests before integrating T046; 26 files, 198 tests after the `01df7d1` integration); root `lint`, `format:check` and `git diff --check` clean.
+
+## 2026-12-02 - PA#4 T048 - C10 interviewer assessments (R8)
+
+**Record type:** Reconstructed prompt (not verbatim).
+
+**Reconstructed prompt (not verbatim):**
+
+`````text
+Implement PA#4 T048, C10 POST /api/interviews/{interviewId}/assessment (R8), on a branch from the current PA#4 base. Add migration 080 for assessments with one assessment per interview, notes of 1–2000 characters and an optional pass/fail recommendation. Only the assigned interviewer may submit, only after the schedule is confirmed, and only once; the interviewer id comes from the token, not the body. An unknown or unassigned interview is 404 INTERVIEW_NOT_FOUND before the 409 checks. Make the duplicate check race-free. Add the integration tests and update BACKEND.md, tasks.md and AI-LOG.md. Do not change the contract, the client, T047 or T056.
+`````
+
+**Objective:** Record one interviewer assessment per confirmed, assigned interview, enforced by the data model.
+
+**Scope:** Migration `080-assessments.sql`, the assessment repository/service/controller/validator, `interviewer.routes.js` mounted at `/interviews`, one mount line in `routes/index.js`, and `server/test/integration/api/assessments.test.js`.
+
+**Constraints and prohibited changes:** No contract, client, T047 or T056 change; no `SELECT`-then-`INSERT` duplicate check; interviewer id from `req.user.id`; keep the contract's error codes.
+
+**Expected implementation:** A contract assessment DTO (`as-A01`, `int-A01`, `iv-giahuy`), `ON CONFLICT (interview_id) DO NOTHING RETURNING` so two concurrent submissions give one `201` and one `409`, `404 INTERVIEW_NOT_FOUND` before the `409` checks, and trimmed notes with an optional recommendation.
+
+**Verification required:** Focused `assessments.test.js` green (10/10); full server suite green (24 files, 170 tests); root `lint`, `format:check` and `git diff --check` clean; tests written red first.
+
+## 2026-12-03 - PA#4 T049 - Applicant notifications
+
+**Record type:** Reconstructed prompt (not verbatim).
+
+**Reconstructed prompt (not verbatim):**
+
+`````text
+Implement PA#4 T049, applicant notifications, on a branch from the current PA#4 base. Add migration 085 with one notification per application and an account-scoped read marker, then implement GET and PATCH /api/me/notifications for the authenticated applicant only: list newest first with { items, unreadCount }, support unreadOnly=true|false, and mark all of the caller's unread notifications read with 204. Account scoping must come from the token, unreadOnly stays a parameterized boolean, and a second PATCH must not overwrite an existing readAt. Add the integration and database tests and update BACKEND.md, tasks.md and AI-LOG.md. Listing and mark-all-read are T049; publication is T056 and must not be implemented here. Do not change the contract, the client, the seed or any T056 file.
+`````
+
+**Objective:** Let an applicant read their notifications and mark them all read, scoped to their own account.
+
+**Scope:** Migration `085-notifications.sql`, the notification repository/service/controller/validator/route, one mount line in `routes/index.js`, `server/test/integration/api/notifications.test.js` and `server/test/db/notifications.test.js`.
+
+**Constraints and prohibited changes:** Applicant-only; account id from the token; `unreadOnly` only `true|false`; no creation path (T056 owns publication); no seed rows; no contract, client or T056 change.
+
+**Expected implementation:** `listByAccount`, `countUnread` and `markAllRead` scoped to `account_id = $1`; `{ items, unreadCount }` with newest-first order; `204` from PATCH; an idempotent UPDATE that only sets `read_at` where it is still NULL; a `(account_id, created_at DESC, id DESC)` index.
+
+**Verification required:** Focused `notifications.test.js` (13 tests) and `notifications.test.js` DB test (2 tests) green (15/15); full server suite green (28 files, 213 tests); root `lint`, `format:check` and `git diff --check` clean; the seed test covers the new migration automatically.
+
 
 ## 2026-12-05 - PA#4 hand-in check - Request 1 - Which branches have commits feature/pa4 lacks
 

@@ -1956,6 +1956,113 @@ Verified: Red run: 23 of 23 failed with `404` for the missing endpoints. Green r
 
 Limitations: The migration file name `090-final-results.sql` was not agreed with Nguyệt in chat; rename before merging if they use another name. `GET /api/me/applications` now also returns `confirmedInterview` (T055 left it `null`); this touches Nguyệt's C6 query. Tests run against `DATABASE_URL` because `server/.env` has no `TEST_DATABASE_URL`, so `npm test` resets the dev database.
 
+---
+
+## 2026-12-03 — PA#4 T041–T049 — Consolidated implementation record
+
+Note: The per-task entries above were written when each task was done and are historical snapshots. This consolidated record reflects the final implementation and merge status confirmed against Git history; where the wording differs, this record is authoritative.
+
+Tool: OpenCode (DeepSeek V4.1 Flash Free).
+
+Asked for: Document PA#4 tasks T041–T049 from verified repository evidence: what AI implemented, the exact files changed grouped into production/tests/documentation, the tests added/modified/reused, how the work was checked (focused and full commands plus lint/format/diff-check/mutation), the commit/branch/PR/merge status, and known limitations. Documentation only: edit `brief.md`, `AI-LOG.md` and the T041 row in `specs/003-pa4-express-server/tasks.md` (checkbox and login terminology); do not touch production code, tests or the contract; do not commit, push, merge or open a PR.
+
+Kept: The existing PA#4 entries above (T041, T042, T043, T044, T045, T046, T047, T048, T049) are unchanged; this entry is additive. The prompts for the nine tasks were recorded separately in `brief.md` as clearly labeled reconstructions because the originals were never captured. The implementation-time test totals were kept as recorded and were not replaced with fresh measurements.
+
+Changed: Added this consolidated record and its per-task evidence below, verified with `git log`/`git show` for each feature commit, `git branch --contains`, the merge commits, the GitHub pull requests, the test files as they exist in each commit, and the contemporaneous `AI-LOG.md` entries. All nine merge commits were confirmed ancestors of `origin/feature/pa4`; `tasks.md` now marks T041 `[x]` and its login field reads `username`. The test totals below are the ones recorded at implementation time and cross-checked against the files in each commit; this documentation pass did **not** re-run the suites, so they are evidence from the existing records, not fresh measurements. Where an external hint disagreed with the repository, the repository value is recorded and the discrepancy is noted.
+
+Rejected: Rewriting or deleting the contemporaneous entries above, inventing prompt text or test results, presenting implementation-time totals as fresh measurements, and changing production code, tests, `docs/api/` or unrelated documentation in this pass.
+
+By hand: The team reviews this documentation diff before accepting it. No commit, push, PR or merge is performed here; the underlying implementation work was reviewed and merged through the pull requests listed below.
+
+### T041 — Authentication and profile API
+
+- **Implemented:** Login, current user, stateless logout and own-profile read/update; issued HS256 tokens with `signUserToken`; turned the shared protected-endpoint token tests green. Login is keyed by the contract's `username` field; `email` is only a profile field.
+- **Files changed — production:** `server/src/controllers/auth.controller.js` (new), `server/src/controllers/profile.controller.js` (new), `server/src/repositories/user.repository.js` (new), `server/src/routes/auth.routes.js` (new), `server/src/routes/profile.routes.js` (new), `server/src/routes/index.js` (modified), `server/src/services/auth.service.js` (new), `server/src/services/profile.service.js` (new), `server/src/validators/auth.validator.js` (new). **Tests:** `server/test/integration/api/auth-profile.test.js` (new). **Documentation:** `AI-LOG.md` (modified).
+- **Tests:** New `auth-profile.test.js` (8 tests: login returns the contract user and an HS256 token; malformed login fields return `400 VALIDATION_ERROR`; unknown username and wrong password share the same 401; current user requires a token and returns the caller DTO; profile GET; profile PATCH updates allowed fields and ignores `role`/unknown fields; profile PATCH rejects invalid fields and a duplicate e-mail; logout answers 204 and does not revoke the stateless token). Reused, not modified: `server/test/security/auth-401.test.js` (5 tests, red since `2b5dc14` and green after T041) and the T040 users migration/seed tests (3 tests).
+- **Checked:** `npm run format:check`, `npm run lint`, `git diff --check`; validator middleware unit tests 6/6; full server suite 13 files / 55 tests; client 287/287; mock 17/17.
+- **Repository:** Commit `4c85a53` (the hint hash `cbdc78d` is an orphaned pre-rewrite commit with the same subject/author/date but a different tree and is not an ancestor of `feature/pa4`); branch `feature/t041-auth`; PR #27; merged into `feature/pa4` as `9272aae` (2026-12-01).
+- **Limitations / follow-ups:** Token revocation, e-mail login and client-selected roles were rejected. The `tasks.md` row for T041 was not part of this commit.
+
+### T042 — Client session expiry on HTTP 401
+
+- **Implemented:** An `apiClient` unauthorized callback registered by the session provider; an authenticated 401 clears `sessionStorage` and user state, opens `/login` with a one-time expiry alert, and restores the intended route through the existing role-safe navigation. 403/409 handling is unchanged.
+- **Files changed — production:** `client/src/contexts/DemoSessionContext.jsx`, `client/src/pages/SignInPage.jsx`, `client/src/services/apiClient.js` (all modified). **Tests:** `client/src/tests/services/apiClient.test.js` (modified), `client/src/tests/routes/AppRoutes.test.jsx` (modified), `client/src/tests/layouts/AppLayout.test.jsx` (modified). **Documentation:** `AI-LOG.md` (modified), `specs/003-pa4-express-server/tasks.md` (modified).
+- **Tests:** New: `calls the global unauthorized handler for a 401 response to an authenticated request` (apiClient) and `clears the session on repeated 401s, shows one expiry message, and safely restores the destination` (AppLayout). Modified existing: the AppRoutes 401 test now expects the sign-in message and `clubflow.demoSession === null`. Other existing 401/403/409 tests were reused.
+- **Checked:** Targeted client tests 4 files / 59 tests; full client suite 31 files / 291 tests; root `lint`, `format:check`, `git diff --check` clean. No browser walkthrough was run.
+- **Repository:** Commit `941d025`; branch `feature/t042-client-401`; PR #23; merged into `feature/pa4` as `547b362` (2026-11-30).
+- **Limitations / follow-ups:** Manual browser review remained outstanding at the time. No logout endpoint is called, by design.
+
+### T043 — Current public campaign
+
+- **Implemented:** Public `GET /api/campaigns/current` returning the current published campaign in the contract's public shape, with `phase` derived from `APP_TODAY` using the inclusive `opensOn <= APP_TODAY <= closesOn` rule; `404 NO_PUBLIC_CAMPAIGN` when none exists; static route ahead of the `/:campaignId` route.
+- **Files changed — production:** `server/src/controllers/campaign.controller.js`, `server/src/repositories/campaign.repository.js`, `server/src/routes/campaign.routes.js`, `server/src/services/campaign.service.js` (all modified). **Tests:** `server/test/integration/api/current-campaign.test.js` (new). **Documentation:** `AI-LOG.md` (modified), `specs/003-pa4-express-server/tasks.md` (modified).
+- **Tests:** New `current-campaign.test.js` (8 tests: active campaign in the public shape; opens on `APP_TODAY`; closes on `APP_TODAY`; `404 NO_PUBLIC_CAMPAIGN`; before opening; after closing; accessible without authentication; static route precedes the authenticated campaign-id route). No existing test was modified.
+- **Checked:** Focused 8/8. The full suite on that base still had the 5 pre-existing `auth-401.test.js` failures that only T041 could turn green (recorded, not a T043 regression). Root `lint` and `format:check` clean.
+- **Repository:** Commit `dc0cb06`; branch `feature/t043-current-campaign`; PR #26; merged into `feature/pa4` as `0b0810c` (2026-12-01).
+- **Limitations / follow-ups:** Depended on T041 for a fully green suite. No contract or client change.
+
+### T044 — Application submission API (C5)
+
+- **Implemented:** Migration `050-applications.sql` and its seed (A01–A03, none for studentC), applicant-only multipart `POST /api/applications`, R2/R3/S5 checks, server-made disk names, campaign application counts, interview-setup locking and position-delete protection.
+- **Files changed — production:** `server/migrations/050-applications.sql` (new), `server/src/db/seeds/050-applications.js` (new), `server/src/middleware/applicationUpload.middleware.js` (new), `server/src/controllers/application.controller.js` (new), `server/src/repositories/application.repository.js` (new), `server/src/routes/application.routes.js` (new), `server/src/routes/index.js` (modified), `server/src/services/application.service.js` (new), `server/src/services/campaign.service.js` (modified), `server/src/validators/application.validators.js` (new). **Tests:** `server/test/integration/api/applications.test.js` (new), `server/test/db/applications-seed.test.js` (new). **Documentation:** `AI-LOG.md`, `BACKEND.md`, `specs/003-pa4-express-server/tasks.md` (all modified).
+- **Tests:** New `applications.test.js` (14 tests: R2 acceptance and Applicant-safe DTO; R3 duplicate; independent applications for two positions; S5 rejects non-PDF bytes; S5 5 MiB limit; S5 exactly one CV; required fields/slots; early-closed campaign; draft campaign; documented not-found errors; first application locks setup and position counts; seeded campaign read as locked; R3 refuses an interview-setup change after an application; authenticated Applicant role) and `applications-seed.test.js` (2 tests: tables and A01–A03 seeded without studentC; database rejects a direct duplicate). Reused, not modified: the T051 `interview-setup.test.js` and `campaigns.test.js` lock checks (included in the 31/31 focused run). Repository evidence shows **16 new tests (14 + 2)**; an external hint said "10 HTTP/DB tests", which does not match the merged commit and is not used.
+- **Checked:** Focused T044/T051 tests (applications, applications seed, interview setup, campaigns) 31/31; full server suite 19 files / 100 tests; root `lint`, `format:check`, `git diff --check` clean. Red-first evidence was not preserved as a separate commit or contemporaneous red-run record, so red-first compliance cannot be verified from repository history; the merged branch has a single feature commit containing both tests and code.
+- **Repository:** Commit `43fd65e`; branch `feature/t044-applications`; PR #28; merged into `feature/pa4` as `e290ed9` (2026-12-01).
+- **Limitations / follow-ups:** Red-first compliance is unverified (see Checked). The rebase onto `feature/pa4` integrated T051's merged interview-setup code; the setup locks after the first application and returns `409 INTERVIEW_SETUP_LOCKED`. `409 CAMPAIGN_CONFIRMED` waited for T055.
+
+### T045 — C6 My Applications
+
+- **Implemented:** Owner-scoped `GET /api/me/applications` with the contract's nine-key DTO, an optional `campaignId` filter, `submitted_at` then `id` ordering, and no private fields.
+- **Files changed — production:** `server/src/controllers/application.controller.js` (modified), `server/src/repositories/application.repository.js` (modified), `server/src/routes/applicant.routes.js` (new), `server/src/routes/index.js` (modified), `server/src/services/application.service.js` (modified), `server/src/validators/application.validators.js` (modified). **Tests:** `server/test/integration/api/my-applications.test.js` (new). **Documentation:** `AI-LOG.md`, `BACKEND.md`, `specs/003-pa4-express-server/tasks.md` (all modified).
+- **Tests:** New `my-applications.test.js` (8 tests: S4 contract order and owner list; S4 hides another applicant; empty list for an applicant with none; S4 never exposes the private note or snapshot fields; campaign filter and empty campaign; `400 INVALID_QUERY` for unknown/malformed `campaignId`; 401 without a token; 403 for Executive/Interviewer). The C5 application tests were left unchanged; still exercised by the full suite.
+- **Checked:** Focused C6 8/8; full server suite 20 files / 108 tests; root `lint`, `format:check`, `git diff --check` clean; diff review confirmed only the ten authorized files.
+- **Repository:** Commit `c65254f`; branch `feature/t045-my-applications`; PR #29; merged into `feature/pa4` as `f96554a` (2026-12-02).
+- **Limitations / follow-ups:** `confirmedInterview` and `result` are `null` until T055/T056; the shortcut is marked in the DTO and `BACKEND.md`.
+
+### T046 — CV download endpoint
+
+- **Implemented:** `GET /api/applications/{applicationId}/cv` for the owner, an Executive, or the assigned Interviewer after confirmation; PDF with explicit type, `nosniff`, private no-store caching and a safe inline `Content-Disposition`; one `404 APPLICATION_NOT_FOUND` for unknown/unauthorized/missing.
+- **Files changed — production:** `server/src/controllers/application.controller.js`, `server/src/repositories/application.repository.js`, `server/src/routes/application.routes.js`, `server/src/services/application.service.js`, `server/src/validators/application.validators.js` (all modified). **Tests:** `server/test/integration/api/application-cv.test.js` (new). **Documentation:** `AI-LOG.md`, `BACKEND.md`, `specs/003-pa4-express-server/tasks.md` (all modified).
+- **Tests:** New `application-cv.test.js` (13 tests: owner downloads the seeded PDF; another applicant 404; unknown application 404; no token 401; invalid token 401; Executive downloads; assigned interviewer 404 before confirmation; assigned interviewer 404 on a saved-but-unconfirmed schedule; downloads after confirmation; interviewer assigned elsewhere 404 after confirmation; missing stored file 404; storage name outside `UPLOAD_DIR` 404; unsafe stored name cannot inject a header). The T044/T045 tests were left unchanged; still exercised by the full suite.
+- **Checked:** Focused 13/13; full server suite 25 files / 183 tests; mutation check (removing `s.status = 'confirmed'` made the saved-but-unconfirmed test answer 200 instead of 404, then the line was restored); root `lint`, `format:check`, `git diff --check` clean.
+- **Repository:** Commit `b8de116`; branch `feature/t046-cv-download`; PR #36; merged into `feature/pa4` as `2894706` (2026-12-03).
+- **Limitations / follow-ups:** Depends on the schedule/holding tables from T044/T045. T047 was not yet merged when T046 landed, so `cv.downloadPath` could not yet be surfaced by the interviewer screens.
+
+### T047 — C10 interviewer workspace
+
+- **Implemented:** `GET /api/me/interviews` and `GET /api/interviews/{interviewId}` for the assigned interviewer, only for confirmed interviews, with the interviewer id from the token and no screening note.
+- **Files changed — production:** `server/src/controllers/interview.controller.js` (new), `server/src/repositories/interview.repository.js` (new), `server/src/routes/index.js` (modified), `server/src/routes/interviewer.routes.js` (modified), `server/src/routes/me-interviews.routes.js` (new), `server/src/services/interview.service.js` (new), `server/src/validators/interview.validators.js` (new). **Tests:** `server/test/integration/api/interviews.test.js` (new). **Documentation:** `AI-LOG.md`, `BACKEND.md`, `specs/003-pa4-express-server/tasks.md` (all modified).
+- **Tests:** New `interviews.test.js` (15 tests: C10 assigned confirmed list; per-interviewer isolation in start order; empty before confirmation; default current campaign; unknown `campaignId` 400; assessment-submitted marking; S4 token/role; permitted student/statement/CV metadata; the other assigned interviewer's own row; never exposes the private note; submitted assessment without private data; other assignment 404; unknown 404; 404 before confirmation; detail role/token). The test file uses the assessment and schedule-confirmation endpoints to build state; no other test file was modified.
+- **Checked:** Focused 15/15 (written red first); full server suite 25 files / 185 tests immediately after T047 (base 24 files / 170). A separate integration commit `01df7d1` merged T046 into the T047 branch (adding `application-cv.test.js` and the CV endpoint), after which the full suite was 26 files / 198 tests; PR #37 merged that integrated branch. This reconciles the external hint (26/198) with the earlier local entry (25/185).
+- **Repository:** Commit `b4be0aa`, plus integration `01df7d1`; branch `feature/t047-my-interviews`; PR #37; merged into `feature/pa4` as `d149505` (2026-12-03).
+- **Limitations / follow-ups:** `docs/api/05-interviewer.md` still lacks T013 opening requests, so the tests build state through the 04-scheduling calls. The Executive assessment view and final results are T056.
+
+### T048 — C10 interviewer assessments (R8)
+
+- **Implemented:** Migration `080-assessments.sql` and `POST /api/interviews/{interviewId}/assessment` for the assigned interviewer, once, after confirmation; the interviewer id comes from the token and duplicates are refused race-free.
+- **Files changed — production:** `server/migrations/080-assessments.sql` (new), `server/src/controllers/assessment.controller.js` (new), `server/src/repositories/assessment.repository.js` (new), `server/src/routes/index.js` (modified), `server/src/routes/interviewer.routes.js` (new), `server/src/services/assessment.service.js` (new), `server/src/validators/assessment.validators.js` (new). **Tests:** `server/test/integration/api/assessments.test.js` (new). **Documentation:** `AI-LOG.md`, `BACKEND.md`, `specs/003-pa4-express-server/tasks.md` (all modified).
+- **Tests:** New `assessments.test.js` (10 tests: one assessment after confirmation; before confirmation 409 `SCHEDULE_NOT_CONFIRMED`; second assessment 409 `ASSESSMENT_ALREADY_SUBMITTED`; two concurrent submissions, one accepted and one refused; unassigned interviewer 404 `INTERVIEW_NOT_FOUND`; token/role required; notes required/trimmed/≤2000; recommendation optional pass/fail/null; interviewer id from the token, not the body; a refused duplicate leaves the stored assessment unchanged). The test file builds state through the schedule-confirmation endpoint; no other test file was modified.
+- **Checked:** Focused 10/10; full server suite 24 files / 170 tests; root `lint`, `format:check`, `git diff --check` clean; tests written red first.
+- **Repository:** Commit `6159ec1`; branch `feature/t048-assessments`; PR #35; merged into `feature/pa4` as `2093956` (2026-12-02).
+- **Limitations / follow-ups:** `GET /api/me/interviews` and `GET /api/interviews/{id}` (T047) were not merged yet, so the assessment fields were not exposed at T048 time; the Executive assessment view and Final Result are T056.
+
+### T049 — Applicant notifications
+
+- **Implemented:** Migration `085-notifications.sql`, `GET /api/me/notifications` with `{ items, unreadCount }` and `unreadOnly=true|false`, and `PATCH /api/me/notifications` marking all of the caller's unread notifications read with 204; all scoped to `account_id` from the token.
+- **Files changed — production:** `server/migrations/085-notifications.sql` (new), `server/src/controllers/notification.controller.js` (new), `server/src/repositories/notification.repository.js` (new), `server/src/routes/index.js` (modified), `server/src/routes/notification.routes.js` (new), `server/src/services/notification.service.js` (new), `server/src/validators/notification.validators.js` (new). **Tests:** `server/test/integration/api/notifications.test.js` (new), `server/test/db/notifications.test.js` (new). **Documentation:** `AI-LOG.md`, `BACKEND.md`, `specs/003-pa4-express-server/tasks.md` (all modified).
+- **Tests:** New `notifications.test.js` (13 tests: own notifications newest first; S4 hides another applicant; empty list; `unreadOnly=true` plus full unread count; `unreadOnly=false`/no parameter; malformed `unreadOnly` 400; 401/403; mark all own unread read 204; S4 never marks another applicant; idempotent and never overwrites `readAt`; 204 with no notifications; a following GET shows the rows read; second 401/403) and `notifications.test.js` DB test (2 tests: the seed creates none; one notification per application). Reused, not modified: `server/test/db/seed.test.js`, which compares applied migration filenames with the directory listing and therefore covers `085` automatically.
+- **Checked:** Focused 15/15 (13 integration + 2 database); full server suite 28 files / 213 tests (base 26 files / 198); root `lint`, `format:check`, `git diff --check` clean. The migration sorts after `080` and before `090`.
+- **Repository:** Commit `616b861`; branch
+ `feature/t049-notifications`; PR #38; merged into `feature/pa4` as `d45cde7` (2026-12-03).
+- **Limitations / follow-ups:** Publication/creation is T056's transaction, so the tests insert the contract's notification rows directly; the seed intentionally has none. Equal `createdAt` values order by `id DESC`.
+
+### Cross-task notes and open documentation issues
+
+- All nine pull requests were confirmed merged into `feature/pa4`: #23 (T042), #26 (T043), #27 (T041), #28 (T044), #29 (T045), #35 (T048), #36 (T046), #37 (T047), #38 (T049).
+- The prompt history around `origin/feature/pa4` was rewritten at least once: `cbdc78d` (T041, same subject as `4c85a53`) is an orphaned commit that is not in any branch; the merged T041 commit is `4c85a53`.
+- `specs/003-pa4-express-server/tasks.md` was updated in this pass so merged T041 is `[x]`, matching PR #27 / merge `9272aae`. It still shows duplicate/contradictory T042/T043 rows (both `[x]` and `[ ]`); that pre-existing inconsistency was left unchanged because only the T041 checkbox was in scope.
+- T044 is the one task whose red-first evidence remains unverifiable: no separate red commit or contemporaneous red-run record was preserved, so this record does not claim a verified red run.
+
 
 ---
 
