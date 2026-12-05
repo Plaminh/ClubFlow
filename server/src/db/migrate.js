@@ -43,7 +43,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       console.log(applied.length ? `Applied ${applied.join(', ')}` : 'Schema is up to date.');
     })
     .catch((error) => {
-      console.error('Migration failed:', error.message);
+      // A refused connection is an AggregateError with an empty message; its reasons are in .errors.
+      console.error(
+        'Migration failed:',
+        error.message || error.errors?.map((e) => e.message).join('; ') || error,
+      );
       process.exitCode = 1;
     })
     .finally(() => pool.end());

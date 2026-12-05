@@ -44,7 +44,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       );
     })
     .catch((error) => {
-      console.error('Seeding failed:', error.message);
+      // A refused connection is an AggregateError with an empty message; its reasons are in .errors.
+      console.error(
+        'Seeding failed:',
+        error.message || error.errors?.map((e) => e.message).join('; ') || error,
+      );
       process.exitCode = 1;
     })
     .finally(() => pool.end());
