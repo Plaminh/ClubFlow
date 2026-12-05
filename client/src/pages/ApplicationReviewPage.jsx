@@ -384,7 +384,7 @@ function ResultsPanel() {
           ? {
               tone: 'success',
               title: `Đã công bố ${ids.join(', ')}`,
-              text: 'Mỗi hồ sơ được công bố tạo một thông báo trong ứng dụng cho đúng ứng viên. HTTP mock không gửi email; không có SMS hay push.',
+              text: 'Mỗi hồ sơ được công bố tạo một thông báo trong ứng dụng cho đúng ứng viên. Hệ thống không gửi email; không có SMS hay push.',
             }
           : {
               tone: 'info',
