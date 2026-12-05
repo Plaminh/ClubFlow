@@ -167,13 +167,15 @@ describe('AppLayout', () => {
     expect(within(demo).queryByText(/bộ nhớ trình duyệt/)).not.toBeInTheDocument();
   });
 
-  it('a production build has no demo bar', async () => {
+  it('a production build has no demo bar and no demo footer', async () => {
     vi.stubEnv('DEV', false);
     try {
       renderApp('/');
       await screen.findByText('Khách (chưa đăng nhập)');
       expect(screen.queryByRole('region', { name: 'Điều khiển bản demo' })).not.toBeInTheDocument();
       expect(screen.queryByLabelText(/Đổi tài khoản nhanh/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+      expect(screen.queryByText(/Bản demo giao diện|API connected/)).not.toBeInTheDocument();
     } finally {
       vi.unstubAllEnvs();
     }
