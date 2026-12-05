@@ -2203,3 +2203,23 @@ By hand: All of the above.
 Verified: `gh pr list --state merged` for the merge authors; `git log` for the commits named; the entries cited exist in this file.
 
 Limitations: Who ran `npm run seed` on a developer's own database is not recorded anywhere, and the repository cannot show it.
+
+---
+
+## 2026-12-05 - PA#5 - Harness dossier, gate demonstrations and the final build
+
+Tool: Claude Code (Claude Sonnet 5.5).
+
+Asked for: Check the repository against the PA#5 rubric, then "bắt đầu" and "làm hết đi": make the format, lint and build gates fail once on CI, shorten `AGENTS.md`, move the misplaced T043 entry, write `HARNESS.md`, run the gates in a fresh copy, capture the Actions page, write the self-assessment, tag `final` and build the zip. Minh decided to submit PA#5 from `chore/pa5-harness`.
+
+Kept: `chore/gate-demo` (not merged): red runs `47478068634` (format, `c1cb30d`), `47478179584` (lint, `25cd5e1`), `47478944452` (build, `0904eb6`), each followed by a green run. On `chore/pa5-harness`: `6e6f60c` (`AGENTS.md`, 1507 to 536 words), `2190591` (run the gates under Node 22), `c9e24ca` (T043 entry moved, text unchanged), `e9e878c` (`Tool: none` entry), `18dcc1b` (`HARNESS.md`), then `checks/gates-final.txt`, `checks/ci-runs.png` and the PA#5 self-assessment, one commit each.
+
+Changed: Five mistakes of the assistant, all caught before they reached the submitted files. (1) A first draft of `HARNESS.md` said CI had been red for "three hours" before anyone read it; nothing in the repository shows that, so it became "runs #1–#16" (the AI-LOG entry's own figure). (2) On `chore/gate-demo` it ran `git revert`, which failed quietly, then `git commit --amend`, which rewrote the red commit; the push was refused as a non-fast-forward, and the branch was reset to `origin/chore/gate-demo` and reverted properly (`b998c0d`). (3) The `Tool: none` entry first said pull requests "#21–#40" were merged by members; `gh pr list` shows 20 PRs from #20, corrected before the commit. (4) A `tar` command failed on a Windows path, the next `&&` steps did not run, and a loop still printed "db ready"; the steps were redone one at a time. (5) The first run of the gates cut the client test summary from its output, so the five gates were run again with a longer tail and that second output is the one saved.
+
+Rejected: Merging pull request #42 without being asked: the permission check blocked it, and Minh chose to submit from the branch instead. Tagging `final` before the `checks/` files existed. Stopping the user's other Docker containers to free memory (denied again, not retried). Adding a real failure to the format, lint and build gates on `feature/pa4`; the demonstrations stay on their own branch and are labelled as such in `HARNESS.md`.
+
+By hand: Minh chose where to submit PA#5 from and when to merge; the questions to the product owners stay in the `Tool: none` entry above.
+
+Verified: `git cat-file` for every commit named in `HARNESS.md`; `gh run list` for the run numbers; `wc -w AGENTS.md` (566); five gates exit code 0 in a fresh `node:22-slim` copy; `git grep` finds no `.skip`, `.only` or `.todo`.
+
+Limitations: The saved gate output is for `18dcc1b`, not for the tagged commit, which differs by the `checks/` files, the self-assessment and this entry only. The format, lint and build reds were produced on purpose.
