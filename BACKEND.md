@@ -120,7 +120,7 @@ Accept: application/json
 HTTP/1.1 200 OK
 Content-Type: application/json
 
-{ "applications": [], … }
+{ "items": [], … }
 ```
 
 After `POST /api/campaigns/cmp-2026-hk1/close-applications` as `exec`, the same request with valid fields answers `409 APPLICATIONS_CLOSED`.
@@ -382,7 +382,42 @@ Content-Type: application/json
 }
 ```
 
-A complete campaign publishes. On a fresh seed, after `POST /api/campaigns` with the contract's example body (which has `instructions`, dates in order and a quota), the interview setup is saved:
+A complete campaign publishes. The draft above is completed through the API (instructions, dates in order, a quota):
+
+```http
+PATCH /api/campaigns/cmp-2027-hk1 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "instructions": "Upload a PDF CV and choose your available slots.",
+  "opensOn": "2027-01-10",
+  "closesOn": "2027-01-25",
+  "positions": [
+    {
+      "id": "pos-2027-content",
+      "departmentName": "Communications",
+      "name": "Content",
+      "quota": 2,
+      "description": "Create useful club content.",
+      "requirements": "Clear writing."
+    }
+  ]
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "campaign": { "id": "cmp-2027-hk1", "status": "draft", … },
+  …
+}
+```
+
+Then its interview setup is saved:
 
 ```http
 PATCH /api/campaigns/cmp-2027-hk1/interview-setup HTTP/1.1
@@ -496,6 +531,90 @@ Content-Type: application/json
 
 ### R5 check
 
+Opening requests on a fresh seed (close applications, shortlist A01, A02 and A03):
+
+```http
+POST /api/campaigns/cmp-2026-hk1/close-applications HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "campaign": {
+    "id": "cmp-2026-hk1",
+    "name": "ClubFlow 2026 Recruitment",
+    "status": "published",
+    "applicationsClosedAt": "…"
+  },
+  "phase": "closed",
+  "acceptingApplications": false
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A01/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A01",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A02/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A02",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A03/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A03",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
 On a fresh seed, after the opening requests of `docs/api/04-scheduling.md` (close applications, shortlist A01, A02 and A03), generating on the campaign's settings places A01 at 09:00 with Gia Huy, A02 at 09:30 (Student A already has 09:00) and A03 at 10:00 (its only slot), with Linh Tran, all in A-201:
 
 ```http
@@ -552,6 +671,161 @@ Content-Type: application/json
 
 ### R6 check
 
+Opening requests on a fresh seed (close applications, shortlist A01–A03, generate the draft, move A02 and A03 to `room-b105`):
+
+```http
+POST /api/campaigns/cmp-2026-hk1/close-applications HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "campaign": {
+    "id": "cmp-2026-hk1",
+    "name": "ClubFlow 2026 Recruitment",
+    "status": "published",
+    "applicationsClosedAt": "…"
+  },
+  "phase": "closed",
+  "acceptingApplications": false
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A01/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A01",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A02/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A02",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A03/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A03",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/draft/generate HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{"interviewDate": "2026-12-02", "interviewWindow": {"start": "09:00", "end": "12:00"}, "slotMinutes": 30}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+PATCH /api/campaigns/cmp-2026-hk1/schedule/draft/rows/A02 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "start": "2026-12-02T09:30:00+07:00",
+  "interviewerId": "iv-comms",
+  "roomId": "room-b105"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+PATCH /api/campaigns/cmp-2026-hk1/schedule/draft/rows/A03 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "start": "2026-12-02T10:00:00+07:00",
+  "interviewerId": "iv-comms",
+  "roomId": "room-b105"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
 On the first draft above, moving A02 to 09:00, the time of A01, is kept in the draft and makes both Conflict, each naming the other (the request and answer are in `docs/api/04-scheduling.md`). Giving A01 the room of A03 at 10:00 does the same for the room:
 
 ```http
@@ -572,6 +846,161 @@ Content-Type: application/json
 
 ### R7 check
 
+Opening requests on a fresh seed (close applications, shortlist A01–A03, generate the draft, move A02 and A03 to `room-b105`, so no conflict remains and the draft is not saved):
+
+```http
+POST /api/campaigns/cmp-2026-hk1/close-applications HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "campaign": {
+    "id": "cmp-2026-hk1",
+    "name": "ClubFlow 2026 Recruitment",
+    "status": "published",
+    "applicationsClosedAt": "…"
+  },
+  "phase": "closed",
+  "acceptingApplications": false
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A01/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A01",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A02/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A02",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A03/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A03",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/draft/generate HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{"interviewDate": "2026-12-02", "interviewWindow": {"start": "09:00", "end": "12:00"}, "slotMinutes": 30}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+PATCH /api/campaigns/cmp-2026-hk1/schedule/draft/rows/A02 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "start": "2026-12-02T09:30:00+07:00",
+  "interviewerId": "iv-comms",
+  "roomId": "room-b105"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+PATCH /api/campaigns/cmp-2026-hk1/schedule/draft/rows/A03 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "start": "2026-12-02T10:00:00+07:00",
+  "interviewerId": "iv-comms",
+  "roomId": "room-b105"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
 On the draft of the R6 check, after the conflict is resolved, a confirmation sent before the draft is saved is refused and names the condition (`DRAFT_SAVED`), and nothing changes:
 
 ```http
@@ -587,7 +1016,51 @@ Content-Type: application/json
 { "error": "Schedule cannot be confirmed.", "code": "SCHEDULE_NOT_READY", "details": { "conditions": [ …, { "code": "DRAFT_SAVED", "label": "Draft changes are saved", "met": false, "detail": "Unsaved generated draft." }, … ] } }
 ```
 
-After `POST …/schedule/draft/save`, the same request confirms the schedule: `200`, `status: "confirmed"`, every row `confirmed`. Then a second confirmation, a generate, a screening decision, a campaign edit and a close are all `409` (`SCHEDULE_ALREADY_CONFIRMED`, `SCHEDULE_CONFIRMED`, `SCHEDULE_CONFIRMED`, `CAMPAIGN_CONFIRMED`, `CAMPAIGN_LOCKED`):
+Saving the draft, the same request confirms the schedule (`200`, `status: "confirmed"`, every row `confirmed`):
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/draft/save HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "status": "draft",
+  "dirty": false,
+  "savedAt": "…",
+  "canConfirm": true,
+  …
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/confirm HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "status": "confirmed",
+  "dirty": false,
+  "confirmedAt": "…",
+  "rows": [
+    { "interviewId": "int-A01", "applicationId": "A01", "start": "2026-12-02T09:00:00+07:00", "end": "2026-12-02T09:30:00+07:00", "interviewerId": "iv-giahuy", "roomId": "room-a201", "status": "confirmed", … },
+    { "interviewId": "int-A02", "applicationId": "A02", "start": "2026-12-02T09:30:00+07:00", "end": "2026-12-02T10:00:00+07:00", "interviewerId": "iv-comms", "roomId": "room-b105", "status": "confirmed", … },
+    { "interviewId": "int-A03", "applicationId": "A03", "start": "2026-12-02T10:00:00+07:00", "end": "2026-12-02T10:30:00+07:00", "interviewerId": "iv-comms", "roomId": "room-b105", "status": "confirmed", … }
+  ],
+  …
+}
+```
+
+Then a second confirmation, a generate, a screening decision, a campaign edit and a close are all `409` (`SCHEDULE_ALREADY_CONFIRMED`, `SCHEDULE_CONFIRMED`, `SCHEDULE_CONFIRMED`, `CAMPAIGN_CONFIRMED`, `CAMPAIGN_LOCKED`):
 
 ```http
 POST /api/campaigns/cmp-2026-hk1/schedule/confirm HTTP/1.1
@@ -603,6 +1076,203 @@ Content-Type: application/json
 ```
 
 ### R8 check
+
+Opening requests on a fresh seed (close applications, shortlist A01–A03, generate, move A02 and A03 to `room-b105`, save and confirm, as in `docs/api/05-interviewer.md`):
+
+```http
+POST /api/campaigns/cmp-2026-hk1/close-applications HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "campaign": {
+    "id": "cmp-2026-hk1",
+    "name": "ClubFlow 2026 Recruitment",
+    "status": "published",
+    "applicationsClosedAt": "…"
+  },
+  "phase": "closed",
+  "acceptingApplications": false
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A01/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A01",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A02/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A02",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A03/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A03",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/draft/generate HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{"interviewDate": "2026-12-02", "interviewWindow": {"start": "09:00", "end": "12:00"}, "slotMinutes": 30}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+PATCH /api/campaigns/cmp-2026-hk1/schedule/draft/rows/A02 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "start": "2026-12-02T09:30:00+07:00",
+  "interviewerId": "iv-comms",
+  "roomId": "room-b105"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+PATCH /api/campaigns/cmp-2026-hk1/schedule/draft/rows/A03 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "start": "2026-12-02T10:00:00+07:00",
+  "interviewerId": "iv-comms",
+  "roomId": "room-b105"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/draft/save HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "status": "draft",
+  "dirty": false,
+  "savedAt": "…",
+  "canConfirm": true,
+  …
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/confirm HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "status": "confirmed",
+  "dirty": false,
+  "confirmedAt": "…",
+  "rows": [
+    { "interviewId": "int-A01", "applicationId": "A01", "start": "2026-12-02T09:00:00+07:00", "end": "2026-12-02T09:30:00+07:00", "interviewerId": "iv-giahuy", "roomId": "room-a201", "status": "confirmed", … },
+    { "interviewId": "int-A02", "applicationId": "A02", "start": "2026-12-02T09:30:00+07:00", "end": "2026-12-02T10:00:00+07:00", "interviewerId": "iv-comms", "roomId": "room-b105", "status": "confirmed", … },
+    { "interviewId": "int-A03", "applicationId": "A03", "start": "2026-12-02T10:00:00+07:00", "end": "2026-12-02T10:30:00+07:00", "interviewerId": "iv-comms", "roomId": "room-b105", "status": "confirmed", … }
+  ],
+  …
+}
+```
 
 On a fresh seed, the opening requests of `docs/api/05-interviewer.md` close applications, shortlist A01-A03, generate, save and confirm the schedule. `int-content` then submits A01's assessment (`201`); the same request again is refused, and before the confirmation the same request is refused with `SCHEDULE_NOT_CONFIRMED`. The interview date is never compared with `APP_TODAY` (FR-13):
 
@@ -641,6 +1311,203 @@ Content-Type: application/json
 `int-comms` asking for `int-A01` gets `404 INTERVIEW_NOT_FOUND`; `int-content` asking for `int-A03` gets the same. Before `POST …/schedule/confirm`, the assigned interviewer gets `409 SCHEDULE_NOT_CONFIRMED`.
 
 ### C10 check (Interviewer workspace)
+
+Opening requests on a fresh seed (the confirmed schedule of the R8 check):
+
+```http
+POST /api/campaigns/cmp-2026-hk1/close-applications HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "campaign": {
+    "id": "cmp-2026-hk1",
+    "name": "ClubFlow 2026 Recruitment",
+    "status": "published",
+    "applicationsClosedAt": "…"
+  },
+  "phase": "closed",
+  "acceptingApplications": false
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A01/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A01",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A02/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A02",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A03/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A03",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/draft/generate HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{"interviewDate": "2026-12-02", "interviewWindow": {"start": "09:00", "end": "12:00"}, "slotMinutes": 30}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+PATCH /api/campaigns/cmp-2026-hk1/schedule/draft/rows/A02 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "start": "2026-12-02T09:30:00+07:00",
+  "interviewerId": "iv-comms",
+  "roomId": "room-b105"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+PATCH /api/campaigns/cmp-2026-hk1/schedule/draft/rows/A03 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "start": "2026-12-02T10:00:00+07:00",
+  "interviewerId": "iv-comms",
+  "roomId": "room-b105"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/draft/save HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "status": "draft",
+  "dirty": false,
+  "savedAt": "…",
+  "canConfirm": true,
+  …
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/confirm HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "status": "confirmed",
+  "dirty": false,
+  "confirmedAt": "…",
+  "rows": [
+    { "interviewId": "int-A01", "applicationId": "A01", "start": "2026-12-02T09:00:00+07:00", "end": "2026-12-02T09:30:00+07:00", "interviewerId": "iv-giahuy", "roomId": "room-a201", "status": "confirmed", … },
+    { "interviewId": "int-A02", "applicationId": "A02", "start": "2026-12-02T09:30:00+07:00", "end": "2026-12-02T10:00:00+07:00", "interviewerId": "iv-comms", "roomId": "room-b105", "status": "confirmed", … },
+    { "interviewId": "int-A03", "applicationId": "A03", "start": "2026-12-02T10:00:00+07:00", "end": "2026-12-02T10:30:00+07:00", "interviewerId": "iv-comms", "roomId": "room-b105", "status": "confirmed", … }
+  ],
+  …
+}
+```
 
 On the same confirmed schedule as R8, `int-content` lists and opens only the interview assigned to them; `int-comms` lists A02 and A03 and never A01. `completed` is `true` for every returned interview: R8 allows an assessment as soon as the schedule is confirmed, so the field is the client's assessable gate and is never compared with `APP_TODAY`. The optional `campaignId` defaults to the current published campaign; an unknown id is `400 INVALID_QUERY`. Before confirmation the list answers `interviews: []` with `scheduleConfirmed: false`, and the detail answers `404 INTERVIEW_NOT_FOUND`.
 
@@ -746,7 +1613,313 @@ Content-Type: application/json
 
 ### T049 check (Applicant notifications)
 
-Publication (T056) is the only production creation path, so on a fresh seed the list is empty until T056 lands; the integration test inserts the contract's `nt-A01`/`nt-A02` (studentA) and `nt-A03` (studentB) rows directly. `studentA` sees only their own two, newest first (`nt-A02` then `nt-A01` because they share a `createdAt`); `unreadOnly=true` filters the list but `unreadCount` still counts every unread own row. A wrong role gets `403 ROLE_FORBIDDEN`, no token `401 INVALID_TOKEN`, and an invalid `unreadOnly` `400 INVALID_QUERY`. `PATCH` marks only the caller's unread rows, answers `204` even when none are unread, and never overwrites an existing `read_at`.
+Opening requests on a fresh seed (confirmed schedule, assessments, results recorded and published):
+
+```http
+POST /api/campaigns/cmp-2026-hk1/close-applications HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "campaign": {
+    "id": "cmp-2026-hk1",
+    "name": "ClubFlow 2026 Recruitment",
+    "status": "published",
+    "applicationsClosedAt": "…"
+  },
+  "phase": "closed",
+  "acceptingApplications": false
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A01/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A01",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A02/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A02",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/applications/A03/screening-decision HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "shortlisted" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "A03",
+  "screeningStatus": "shortlisted",
+  "reviewedAt": "…"
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/draft/generate HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{"interviewDate": "2026-12-02", "interviewWindow": {"start": "09:00", "end": "12:00"}, "slotMinutes": 30}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+PATCH /api/campaigns/cmp-2026-hk1/schedule/draft/rows/A02 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "start": "2026-12-02T09:30:00+07:00",
+  "interviewerId": "iv-comms",
+  "roomId": "room-b105"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+PATCH /api/campaigns/cmp-2026-hk1/schedule/draft/rows/A03 HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "start": "2026-12-02T10:00:00+07:00",
+  "interviewerId": "iv-comms",
+  "roomId": "room-b105"
+}
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "summary": { "total": 3, "proposed": 3, "conflict": 0, "unassigned": 0 },
+  "status": "draft",
+  "dirty": true,
+  …
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/draft/save HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "status": "draft",
+  "dirty": false,
+  "savedAt": "…",
+  "canConfirm": true,
+  …
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/schedule/confirm HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "status": "confirmed",
+  "dirty": false,
+  "confirmedAt": "…",
+  "rows": [
+    { "interviewId": "int-A01", "applicationId": "A01", "start": "2026-12-02T09:00:00+07:00", "end": "2026-12-02T09:30:00+07:00", "interviewerId": "iv-giahuy", "roomId": "room-a201", "status": "confirmed", … },
+    { "interviewId": "int-A02", "applicationId": "A02", "start": "2026-12-02T09:30:00+07:00", "end": "2026-12-02T10:00:00+07:00", "interviewerId": "iv-comms", "roomId": "room-b105", "status": "confirmed", … },
+    { "interviewId": "int-A03", "applicationId": "A03", "start": "2026-12-02T10:00:00+07:00", "end": "2026-12-02T10:30:00+07:00", "interviewerId": "iv-comms", "roomId": "room-b105", "status": "confirmed", … }
+  ],
+  …
+}
+```
+
+```http
+POST /api/interviews/int-A01/assessment HTTP/1.1
+Authorization: Bearer {{token:int-content}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "notes": "Clear examples and good collaboration across teams.",
+  "recommendation": "pass"
+}
+```
+
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  "id": "as-A01",
+  "interviewId": "int-A01",
+  "interviewerId": "iv-giahuy",
+  "notes": "Clear examples and good collaboration across teams.",
+  "recommendation": "pass",
+  "submittedAt": "…"
+}
+```
+
+```http
+POST /api/interviews/int-A02/assessment HTTP/1.1
+Authorization: Bearer {{token:int-comms}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "notes": "Strong coordination examples; final decision remains with the Executive.",
+  "recommendation": "fail"
+}
+```
+
+```http
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  "id": "as-A02",
+  "interviewId": "int-A02",
+  "interviewerId": "iv-comms",
+  "notes": "Strong coordination examples; final decision remains with the Executive.",
+  "recommendation": "fail",
+  "submittedAt": "…"
+}
+```
+
+```http
+PUT /api/campaigns/cmp-2026-hk1/applications/A01/final-result HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "pass" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "applicationId": "A01",
+  "decision": "pass",
+  "recordedAt": "…",
+  "publishedAt": null
+}
+```
+
+```http
+PUT /api/campaigns/cmp-2026-hk1/applications/A02/final-result HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Content-Type: application/json
+Accept: application/json
+
+{ "decision": "fail" }
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "applicationId": "A02",
+  "decision": "fail",
+  "recordedAt": "…",
+  "publishedAt": null
+}
+```
+
+```http
+POST /api/campaigns/cmp-2026-hk1/results/publish HTTP/1.1
+Authorization: Bearer {{token:exec}}
+Accept: application/json
+```
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "publishedIds": ["A01", "A02"]
+}
+```
+
+Publication (T056) is the only way a notification is created, so the opening requests confirm the schedule, submit the assessments of A01 and A02, record Pass for A01 and Fail for A02 and publish, as in `docs/api/06-results-notifications.md`. `studentA` sees only their own two, newest first (`nt-A02` then `nt-A01` because they share a `createdAt`); `unreadOnly=true` filters the list but `unreadCount` still counts every unread own row. A wrong role gets `403 ROLE_FORBIDDEN`, no token `401 INVALID_TOKEN`, and an invalid `unreadOnly` `400 INVALID_QUERY`. `PATCH` marks only the caller's unread rows, answers `204` even when none are unread, and never overwrites an existing `read_at`.
 
 ```http
 GET /api/me/notifications?unreadOnly=true HTTP/1.1
