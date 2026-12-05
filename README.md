@@ -21,10 +21,13 @@ It is built on the team's reusable full-stack course scaffold, which was origina
 ```text
 client/      React UI using Atomic Design (calls relative /api paths)
 server/      Express API, standalone npm project (renamed from backend/ in PA#4)
-  migrations/  versioned schema (SQL)
-  src/db/seeds/  demo data modules for npm run seed
+  src/db/      migration and seed runners (npm run migrate, npm run seed)
+  test/        Vitest tests (real HTTP requests against PostgreSQL)
 mock/        PA#3 HTTP mock (kept for front-end work; not kept in step with PA#4)
-database/    init.sql for the local Docker database only
+database/    PostgreSQL files, run by the server's npm scripts
+  init.sql     local Docker bootstrap only
+  migrations/  versioned schema (NNN-name.sql)
+  seeds/       demo data modules (NNN-name.js)
 docs/api/    the HTTP contract the server implements
 specs/       feature specifications (PA#4: specs/003-pa4-express-server)
 ```
@@ -94,10 +97,11 @@ CI (`.github/workflows/ci.yml`) runs the same commands on every push, with Postg
 
 ## Database workflow
 
-- `server/migrations/NNN-name.sql`: versioned schema, numbered in dependency order (`specs/003-pa4-express-server/tasks.md`). Never edit a migration teammates have pulled; add a new file.
-- `server/src/db/seeds/NNN-name.js`: demo data for the same tables.
+- `database/migrations/NNN-name.sql`: versioned schema, numbered in dependency order (`specs/003-pa4-express-server/tasks.md`). Never edit a migration teammates have pulled; add a new file.
+- `database/seeds/NNN-name.js`: demo data for the same tables. A seed module imports no npm package; the runner passes in what it needs (see `database/seeds/README.md`).
 - `npm run seed` (in `server/`): drop the schema, apply every migration, run every seed module. Same result every time.
 - `npm run migrate` (in `server/`): apply only new migrations, keeping data.
+- The runners stay in `server/src/db/` because `server/` is the only npm project; the tests stay in `server/test/`.
 
 ## Spec Kit
 

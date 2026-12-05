@@ -36,19 +36,18 @@ Turn the existing `backend/` scaffold into a standalone Express server in `serve
 | D10 | Each R/S rule: test committed red, then the code. Each member commits from their own machine. | PA#4 criteria 7 and 10; PA#6 questions start from `git log --author`. |
 | D11 | Identifiers stay the contract's strings (`A01`, `cmp-2026-hk1`, `u-studenta`); new applications get the next `Axx`. | The contract examples and the front end use these ids. |
 | D12 | The front end keeps the token in `sessionStorage` (unchanged from PA#3). | Cleared when the tab closes; one role per tab, as the PA#6 demo needs one window per role. Reason written in `BACKEND.md`. |
+| D13 | Changed 2026-12-05: migrations and seeds live in the top-level `database/` folder (`database/migrations/NNN-name.sql`, `database/seeds/NNN-name.js`) beside `init.sql`, not in `server/`. The runners stay in `server/src/db/` and the tests in `server/test/`. A seed module imports no npm package; the runner passes in `hashPassword`. | The PA#3 hand-in already had `database/`, and the schema is not server code. `server/` is the only npm project the marker installs (D2), so the runners, `bcryptjs` and the tests stay there, and a seed in `database/` cannot resolve a bare import from `server/node_modules`. Migration file names are unchanged because `schema_migrations` records them. |
 
 ## Server structure
 
 ```text
 server/
 ├── package.json, package-lock.json, .env.example, vitest.config.js
-├── migrations/                 # NNN-name.sql, numbered as in tasks.md
 ├── src/
 │   ├── server.js               # app.listen(PORT)
 │   ├── app.js                  # express.json, routes, 404, error handler
 │   ├── config/env.js           # the only module that reads process.env
-│   ├── db/                     # pool, transaction, migrate, seed runner
-│   │   └── seeds/NNN-name.js   # one seed module per table group, same numbers as migrations
+│   ├── db/                     # pool, transaction, migrate and seed runners (files are in database/)
 │   ├── errors/AppError.js      # status, code, message, fieldErrors, details
 │   ├── middleware/             # authenticate, requireRole, validate, errorHandler, notFound, upload
 │   ├── routes/index.js         # only mounts the per-screen routers
@@ -59,12 +58,20 @@ server/
     └── *.test.js               # named with the rule id first
 ```
 
+```text
+database/                       # at the repository root (D13)
+├── init.sql                    # local Docker bootstrap only
+├── package.json                # {"type": "module"} only, so Node loads the seed modules as ES modules
+├── migrations/NNN-name.sql     # numbered as in tasks.md
+└── seeds/NNN-name.js           # one seed module per table group, same numbers as migrations
+```
+
 Layering follows `AGENTS.md`: Route → Validator/Middleware → Controller → Service → Repository → PostgreSQL.
 
 ## Database
 
-- Migrations: plain SQL in `server/migrations/`, applied in file-name order by `src/db/migrate.js`, recorded in `schema_migrations`. A shared migration is never rewritten; a change is a new file.
-- Seed (`npm run seed`): drop and recreate the `public` schema, run every migration, then run every module in `src/db/seeds/` in file-name order, inside one transaction. Running it twice gives the same state.
+- Migrations: plain SQL in `database/migrations/`, applied in file-name order by `server/src/db/migrate.js` (`npm run migrate` in `server/`), recorded in `schema_migrations`. A shared migration is never rewritten or renamed; a change is a new file.
+- Seed (`npm run seed` in `server/`): drop and recreate the `public` schema, run every migration, then run every module in `database/seeds/` in file-name order, inside one transaction. Running it twice gives the same state. The runner passes each module `client`, `uploadDir`, `appToday` and `hashPassword` (`bcryptjs`), so a seed module imports no npm package.
 - Seed data is copied from `mock/data/` into the seed modules so the contract ids and the example story match; the server does not read `mock/`.
 - Seeded CVs: `mock/data/sample-cv.pdf` (a fictional CV) is copied into `UPLOAD_DIR` under server-made names.
 

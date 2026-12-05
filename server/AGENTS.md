@@ -28,6 +28,15 @@ Application data-access SQL MUST remain in repositories.
 
 Database infrastructure MAY execute SQL for migrations, initialization, transactions, and other infrastructure-level operations.
 
+## Database Files
+
+Migrations and seeds are not in `server/`. They live in the top-level `database/` folder:
+
+- `database/migrations/NNN-name.sql`: the schema, applied in file-name order by `src/db/migrate.js` (`npm run migrate`).
+- `database/seeds/NNN-name.js`: demo data, run by `src/db/seed.js` (`npm run seed`). A seed module imports no npm package; the runner passes in what it needs.
+- The runners stay in `server/src/db/` because `server/` is the only npm project. Tests stay in `server/test/`.
+- Never rename or edit a migration teammates have applied: its file name is recorded in `schema_migrations`.
+
 Controllers MUST NOT contain business logic or access the database directly.
 
 Services MUST NOT:
