@@ -4,8 +4,9 @@ Commit under test : 162c8d4 "Merge pull request #46 from Plaminh/chore/merge-dat
                     cloned into an empty folder (no .git in the copy, no node_modules, no
                     server/.env).
 Commit submitted  : the commit tagged `final`. It differs from 162c8d4 only by HARNESS.md,
-                    SELF_ASSESSMENT_REPORT.md and checks/gates-final.txt; no gate reads any of
-                    them (Prettier skips *.md and .txt; ESLint and Vitest read only code). CI runs
+                    SELF_ASSESSMENT_REPORT.md, checks/gates-final.txt and checks/ci-runs.png;
+                    no gate reads any of them (Prettier skips *.md, .txt and .png; ESLint and
+                    Vitest read only code). CI runs
                     the same five commands on the submitted commit.
 Environment       : Docker, image node:22-slim, --cpus=1 --memory=1g --pids-limit=512, next to
                     postgres:17 (empty database, trust authentication, no outside network
