@@ -1,21 +1,20 @@
 ClubFlow gates, run in a fresh copy (checks/gates-final.txt)
 
-Commit under test : 18dcc1b "docs: add HARNESS.md for PA#5" (branch chore/pa5-harness), cloned
-                    from https://github.com/Plaminh/ClubFlow.git into an empty folder (no .git
-                    in the copy, no node_modules, no server/.env).
-Commit submitted  : the commit tagged `final`. It differs from 18dcc1b only by AGENTS.md,
-                    HARNESS.md, AI-LOG.md, SELF_ASSESSMENT_REPORT.md, checks/gates-final.txt and
-                    checks/ci-runs.png; no gate reads any of them (Prettier skips *.md, .txt and .png;
-                    ESLint and Vitest read only code). CI runs the same five commands on the
-                    submitted commit.
+Commit under test : 162c8d4 "Merge pull request #46 from Plaminh/chore/merge-database-folder",
+                    cloned into an empty folder (no .git in the copy, no node_modules, no
+                    server/.env).
+Commit submitted  : the commit tagged `final`. It differs from 162c8d4 only by HARNESS.md,
+                    SELF_ASSESSMENT_REPORT.md and checks/gates-final.txt; no gate reads any of
+                    them (Prettier skips *.md and .txt; ESLint and Vitest read only code). CI runs
+                    the same five commands on the submitted commit.
 Environment       : Docker, image node:22-slim, --cpus=1 --memory=1g --pids-limit=512, next to
                     postgres:17 (empty database, trust authentication, no outside network
                     needed). server/.env is server/.env.example with a random JWT_SECRET and
                     DATABASE_URL set; every other variable keeps its example value.
-Date              : 2026-12-05
+Date              : 2026-12-07
 Commands          : the five gate commands of HARNESS.md section 3, in that order. Each ran with
-                    exit code 0. Long lines of test output were cut to the last lines that
-                    matter (summary, duration); nothing was edited.
+                    exit code 0. Colour codes and blank lines were removed; nothing else was
+                    edited.
 
 Note on the server tests: the line "Error: connect ECONNREFUSED 10.0.0.7:5432" is not a
 failure. It is logged by the test "Contract an unexpected failure returns 500 INTERNAL_ERROR
@@ -49,6 +48,57 @@ $ npm run lint
 exit code: 0
 
 $ npm test
+> clubflow@0.1.0 test
+> npm run test:run --workspace client && npm run test:mock
+> clubflow-frontend@0.1.0 test:run
+> vitest run
+ RUN  v5.0.3 /repo/client
+ ✓ src/tests/pages/CampaignManagementPage.test.jsx (15 tests) 2409ms
+   ✓ Campaign Management (15)
+     ✓ saves a draft, previews it, and publishes after confirmation 504ms
+     ✓ creates a new draft campaign, then continues on its own id with publish available (C3) 369ms
+ ✓ src/tests/pages/ApplicantPortalPage.test.jsx (18 tests) 1533ms
+ ✓ src/tests/pages/InterviewSchedulingPage.test.jsx (12 tests) 2054ms
+   ✓ Interview Scheduling (12)
+     ✓ shows loading, then supports retry after an HTTP failure 451ms
+     ✓ shows why the server refused a confirmation (R7, C9) 394ms
+Not implemented: navigation to another Document
+ ✓ src/tests/pages/ApplicationReviewPage.test.jsx (14 tests) 3077ms
+   ✓ Application Review — search debounce (1)
+     ✓ waits for typing to pause, then requests only the final search term 607ms
+   ✓ Application Review — CV Screening (13)
+     ✓ filters, labels the filtered scope, paginates, and clears filters 940ms
+     ✓ keeps an open screening confirmation pinned to its original application 378ms
+ ✓ src/tests/pages/InterviewerWorkspacePage.test.jsx (11 tests) 1567ms
+ ✓ src/tests/fixtures/fixtures.test.js (39 tests) 14ms
+stderr | src/tests/layouts/AppLayout.test.jsx > AppLayout > clears the session on repeated 401s, shows one expiry message, and safely restores the destination
+An update to DemoSessionProvider inside a test was not wrapped in act(...).
+When testing, code that causes React state updates should be wrapped into act(...):
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to DemoSessionProvider inside a test was not wrapped in act(...).
+When testing, code that causes React state updates should be wrapped into act(...):
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to DemoSessionProvider inside a test was not wrapped in act(...).
+When testing, code that causes React state updates should be wrapped into act(...):
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to DemoSessionProvider inside a test was not wrapped in act(...).
+When testing, code that causes React state updates should be wrapped into act(...):
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
 This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
 An update to DemoSessionProvider inside a test was not wrapped in act(...).
 When testing, code that causes React state updates should be wrapped into act(...):
@@ -64,56 +114,121 @@ act(() => {
 });
 /* assert on the output */
 This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
-An update to AppLayout inside a test was not wrapped in act(...).
+ ✓ src/tests/layouts/AppLayout.test.jsx (14 tests) 1165ms
+ ✓ src/tests/pages/FinalResults.test.jsx (7 tests) 1087ms
+   ✓ Application Review — Final Results (7)
+     ✓ lists only shortlisted applications with confirmed interviews; CV-rejected ones are excluded 323ms
+ ✓ src/tests/services/apiClient.test.js (10 tests) 12ms
+ ✓ src/tests/pages/SignInPage.test.jsx (13 tests) 919ms
+stderr | src/tests/routes/AppRoutes.test.jsx > AppRoutes > shows the screen heading and a loading state while a saved session is restored
+An update to DemoFooter inside a test was not wrapped in act(...).
 When testing, code that causes React state updates should be wrapped into act(...):
 act(() => {
   /* fire events that update state */
 });
 /* assert on the output */
 This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
-An update to AppLayout inside a test was not wrapped in act(...).
+An update to DemoFooter inside a test was not wrapped in act(...).
 When testing, code that causes React state updates should be wrapped into act(...):
 act(() => {
   /* fire events that update state */
 });
 /* assert on the output */
 This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+ ✓ src/tests/routes/AppRoutes.test.jsx (25 tests) 1017ms
+ ✓ src/tests/services/outcomeHttpService.test.js (10 tests) 16ms
+ ✓ src/tests/services/mockServices.test.js (5 tests) 14ms
+ ✓ src/tests/pages/ProfilePage.test.jsx (11 tests) 948ms
+   ✓ My Profile over HTTP (11)
+     ✓ preserves the intended profile route through HTTP sign-in 312ms
+ ✓ src/tests/a11y/screens.a11y.test.jsx (14 tests) 1521ms
+ ✓ src/tests/components/ScheduleSettingsCard.test.jsx (3 tests) 281ms
+ ✓ src/tests/services/portalHttpService.test.js (4 tests) 11ms
+ ✓ src/tests/utils/format.test.js (16 tests) 7ms
+ ✓ src/tests/services/scheduleHttpService.test.js (4 tests) 13ms
+ ✓ src/tests/services/applicationHttpService.test.js (4 tests) 10ms
+ ✓ src/tests/services/campaignHttpService.test.js (4 tests) 10ms
+ ✓ src/tests/components/Modal.test.jsx (3 tests) 201ms
+ ✓ src/tests/services/authService.test.js (8 tests) 8ms
+ ✓ src/tests/routes/navigation.test.js (14 tests) 6ms
+ ✓ src/tests/services/profileService.test.js (4 tests) 7ms
+ ✓ src/tests/components/Tabs.test.jsx (2 tests) 155ms
+ ✓ src/tests/components/Button.test.jsx (4 tests) 143ms
+ ✓ src/tests/components/ScheduleRowDialog.test.jsx (1 test) 63ms
+ ✓ src/tests/constants/labels.test.js (4 tests) 3ms
+ ✓ src/tests/components/ScheduleTable.test.jsx (1 test) 19ms
+ ✓ src/tests/contracts/apiDocs.test.js (1 test) 8ms
  Test Files  31 passed (31)
-      Tests  292 passed (292)
-   Start at  04:56:26
-   Duration  67.51s (tests 54%, environment 28%, setup 9%, transform 5%, import 3%, worker 1%)
-Environment  jsdom was created 31 times · 17.58s total, 28% of tracked time
+      Tests  295 passed (295)
+   Start at  09:14:59
+   Duration  41.32s (tests 47%, environment 37%, setup 10%, transform 3%, import 2%, worker 1%)
+Environment  jsdom was created 31 times · 14.71s total, 37% of tracked time
              create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
              learn more: https://vitest.dev/guide/improving-performance#test-environments
 > clubflow@0.1.0 test:mock
 > vitest run --config mock/vitest.config.mjs
  RUN  v5.0.3 /repo
+ ✓ mock/tests/generate-settings.test.mjs (3 tests) 101ms
+ ✓ mock/tests/executive.test.mjs (2 tests) 45ms
+ ✓ mock/tests/scheduling.test.mjs (1 test) 46ms
+ ✓ mock/tests/outcomes.test.mjs (1 test) 41ms
+ ✓ mock/tests/modes.test.mjs (3 tests) 222ms
+ ✓ mock/tests/applicant.test.mjs (2 tests) 102ms
+ ✓ mock/tests/auth-profile.test.mjs (2 tests) 31ms
+ ✓ mock/tests/phase.test.mjs (3 tests) 1ms
  Test Files  8 passed (8)
       Tests  17 passed (17)
-   Start at  04:57:34
-   Duration  2.53s (tests 71%, import 17%, transform 10%, worker 2%)
-    Isolate  8 workers spawned · ~114ms startup each (spawn + environment, per file)
-             at least ~798ms faster with isolate: false — reuses workers across files instead of one per file
+   Start at  09:15:41
+   Duration  1.48s (tests 66%, import 21%, transform 11%, worker 2%)
+    Isolate  8 workers spawned · ~69ms startup each (spawn + environment, per file)
+             at least ~486ms faster with isolate: false — reuses workers across files instead of one per file
 exit code: 0
 
-$ npm run build
+$ NODE_ENV=production npm run build
 > clubflow@0.1.0 build
 > npm run build --workspace client
 > clubflow-frontend@0.1.0 build
 > vite build
 vite v8.3.2 building client environment for production...
 transforming...
+✓ 198 modules transformed.
 rendering chunks...
 computing gzip size...
-dist/index.html                   0.54 kB │ gzip:   0.33 kB
-dist/assets/index-8L17MBtT.css   26.98 kB │ gzip:   4.95 kB
-dist/assets/index-ls57T9V_.js   393.64 kB │ gzip: 118.65 kB
+dist/index.html                   0.52 kB │ gzip:   0.32 kB
+dist/assets/index-Bgr4q7tN.css   27.10 kB │ gzip:   4.97 kB
+dist/assets/index-CbzgguQj.js   390.82 kB │ gzip: 117.90 kB
+✓ built in 221ms
 exit code: 0
 
-$ npm test
+$ cd server && npm test
 > clubflow-server@0.1.0 test
 > node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run
  RUN  v5.1.1 /repo/server
+ ✓ test/integration/api/review.test.js (25 tests) 2276ms
+ ✓ test/integration/api/schedule.test.js (18 tests) 1709ms
+ ✓ test/integration/api/results.test.js (23 tests) 2391ms
+ ✓ test/integration/api/campaigns.test.js (11 tests) 1036ms
+ ✓ test/integration/api/schedule-confirm.test.js (11 tests) 1119ms
+ ✓ test/integration/api/interviews.test.js (16 tests) 1674ms
+ ✓ test/integration/api/applications.test.js (14 tests) 1404ms
+ ✓ test/integration/api/notifications.test.js (15 tests) 1460ms
+ ✓ test/integration/api/assessments.test.js (10 tests) 986ms
+ ✓ test/integration/api/interview-setup.test.js (4 tests) 393ms
+ ✓ test/integration/api/application-cv.test.js (13 tests) 1231ms
+ ✓ test/integration/api/auth-profile.test.js (8 tests) 580ms
+ ✓ test/integration/api/my-applications.test.js (9 tests) 974ms
+ ✓ test/integration/api/current-campaign.test.js (8 tests) 739ms
+ ✓ test/integration/api/close-applications.test.js (6 tests) 588ms
+ ✓ test/db/users-seed.test.js (3 tests) 522ms
+   ✓ Users migration and seed (T040) (3)
+     ✓ T040 stores cost-10 bcrypt hashes, not the demo password 333ms
+ ✓ test/unit/middleware/auth.middleware.test.js (8 tests) 26ms
+ ✓ test/unit/middleware/validate.middleware.test.js (6 tests) 25ms
+ ✓ test/security/S2-secrets.test.js (3 tests) 301ms
+ ✓ test/unit/middleware/upload.middleware.test.js (6 tests) 60ms
+ ✓ test/db/applications-seed.test.js (2 tests) 188ms
+ ✓ test/security/auth-401.test.js (5 tests) 122ms
+stderr | test/integration/api/errors.test.js > Error convention > Contract an unexpected failure returns 500 INTERNAL_ERROR with no stack trace or detail
 Error: connect ECONNREFUSED 10.0.0.7:5432
     at /repo/server/test/integration/api/errors.test.js:48:45
     at file:///repo/server/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:1695:35
@@ -125,10 +240,17 @@ Error: connect ECONNREFUSED 10.0.0.7:5432
     at new Promise (<anonymous>)
     at runWithTimeout (file:///repo/server/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3339:10)
     at file:///repo/server/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3989:64
+ ✓ test/integration/api/errors.test.js (4 tests) 23ms
+ ✓ test/db/seed.test.js (3 tests) 570ms
+ ✓ test/unit/utils/jwt.test.js (5 tests) 4ms
+ ✓ test/security/S3-cors.test.js (2 tests) 16ms
+ ✓ test/db/notifications.test.js (2 tests) 187ms
+ ✓ test/integration/api/health.test.js (1 test) 10ms
+ ✓ test/unit/models/HealthStatus.test.js (1 test) 2ms
  Test Files  29 passed (29)
       Tests  242 passed (242)
-   Start at  04:57:38
-   Duration  50.98s (tests 83%, import 14%, transform 2%)
-    Isolate  29 workers spawned · ~103ms startup each (spawn + environment, per file)
-             at least ~2.88s faster with isolate: false — reuses workers across files instead of one per file
+   Start at  09:15:43
+   Duration  26.48s (tests 83%, import 15%, transform 1%)
+    Isolate  29 workers spawned · ~56ms startup each (spawn + environment, per file)
+             at least ~1.57s faster with isolate: false — reuses workers across files instead of one per file
 exit code: 0
