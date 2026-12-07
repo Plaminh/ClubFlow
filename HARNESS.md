@@ -87,6 +87,7 @@ https://github.com/Plaminh/ClubFlow/actions (`checks/ci-runs.png` is a capture o
 | 2026-12-05 | `6e6f60c` | Cut from 1507 to 536 words (layer rules stay in the two folder files); commands now match CI; added three never rules: no lint switch-off without a written reason, no confirming a schedule / publishing results / resetting a database for a person, no rewriting an earlier AI-LOG entry | Section 2 (the `eslint-disable` that had its reason only in a code comment), section 6, and the T043 entry that had landed out of order in AI-LOG (fixed in `c9e24ca`) |
 | 2026-12-05 | `2190591` | Added: run the gates under Node 22 | Incident 3 below |
 | 2026-12-05 | `d199bbd` | Added: never `--amend`, rebase or force-push a commit that is already pushed; undo it with a `git revert` commit and check it happened | Incident 7 below |
+| 2026-12-05 | `36ce934` | Added: migrations live in `database/migrations/NNN-name.sql`, demo seeds in `database/seeds/NNN-name.js`, the runner stays in `server/src/db/`; `npm run migrate` added to the server commands | Team decision to keep the database files outside `server/` as on `pa3-finalize` (plan D13; AI-LOG, 2026-12-05 PA#4 move migrations and seeds to `database/`) |
 
 ## 5. Self-review
 
