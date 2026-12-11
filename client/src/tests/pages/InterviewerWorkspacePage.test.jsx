@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getMockApiState, setMockApiClock } from '../helpers/mockApi.js';
 import { renderApp } from '../helpers/renderApp.jsx';
 
@@ -41,6 +41,29 @@ describe('Interviewer Workspace', () => {
 
     expect(screen.queryByText(/Có kinh nghiệm nghiên cứu người dùng/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Ghi chú nội bộ/)).not.toBeInTheDocument();
+  });
+
+  it('opens the assigned CV in a new tab and keeps its blob URL alive while that tab loads it', async () => {
+    const { createObjectURL, revokeObjectURL } = URL;
+    URL.createObjectURL = vi.fn(() => 'blob:cv');
+    URL.revokeObjectURL = vi.fn();
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    try {
+      await openAs('iv-hamy');
+      await screen.findByRole('heading', { name: 'CF-026 · Nguyễn Minh Anh' });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Mở CV (PDF)' }));
+
+      await waitFor(() =>
+        expect(open).toHaveBeenCalledWith('blob:cv', '_blank', 'noopener,noreferrer'),
+      );
+      // Revoking the blob URL at once left the new tab on ERR_FILE_NOT_FOUND.
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    } finally {
+      open.mockRestore();
+      Object.assign(URL, { createObjectURL, revokeObjectURL });
+    }
   });
 
   it('shows a submitted assessment as read-only', async () => {
