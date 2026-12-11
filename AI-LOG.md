@@ -2448,3 +2448,19 @@ By hand: The owner chose "development build only" among keep, hide and remove.
 Verified: Red commit first (four failing tests: the production sign-in page and layout with `vi.stubEnv('DEV', false)`, and `studentC` in the list), then green: root `npm test` 31 files, 294 tests and 8 files, 17 tests passed; lint and format clean. A `NODE_ENV=production` build contains no `ClubFlowDemo!` string and no DemoBar.
 
 Limitations: The unused card heading text is still in the bundle as dead JSX; it shows nothing.
+
+## 2026-12-11 - PA#6 - the CV opens in its new tab again
+
+Tool: Claude Code (Claude Opus 5.5).
+
+Asked for: While rehearsing the PA#6 main-flow recording on the `final` build, "Mở CV được bảo vệ (PDF)" opened a tab with `ERR_FILE_NOT_FOUND`; fix it on a branch, not on `final`.
+
+Kept: `client/src/utils/openBlob.js` (`openBlobInNewTab`) opens the downloaded CV and revokes its blob URL after 60 s instead of 0 ms; `ApplicationReviewPage.jsx` and `InterviewerWorkspacePage.jsx` both call it instead of their own copy of the three lines. The API, the contract and the server are unchanged: the request already answered `200 application/pdf` with `nosniff`.
+
+Rejected: Changing the code at `final` and moving the `final` tag to the new commit (the PA#5 zip records `51d30ba`, the rubric demos that commit and counts a fix after the deadline only when told in the oral; moving a pushed tag also breaks AGENTS.md). Dropping `noopener` so the opener could keep the URL (the new tab would get `window.opener`).
+
+By hand: The owner chose the branch over editing `final`; the bug was seen by the owner in Edge.
+
+Verified: Red commit first (`f68349e`, one test per CV button: `revokeObjectURL` must not run right after `window.open`; both failed), then green (`8585ebb`). Under Node 22: format and lint clean; client 31 files, 297 tests and mock 8 files, 17 tests passed; production build passed. Server tests were not run: the change is client-only and the local database was in use for the recording.
+
+Limitations: The assistant's first screen-recording attempt opened the CV in an injected in-page viewer, which hid this bug; the fix was only found when the owner clicked the real button. The `final` build used for the PA#6 demo still has the bug.
