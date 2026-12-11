@@ -30,6 +30,7 @@ import useDebouncedValue from '../hooks/useDebouncedValue.js';
 import { ROUTES, TAB_QUERY_PARAM } from '../routes/paths.js';
 import { downloadText } from '../utils/csv.js';
 import { formatDate } from '../utils/format.js';
+import { openBlobInNewTab } from '../utils/openBlob.js';
 
 const TABS = [
   { id: 'screening', label: 'CV Screening', marker: 'A' },
@@ -116,9 +117,7 @@ function ScreeningPanel({ campaign }) {
       });
       return;
     }
-    const url = URL.createObjectURL(result.value);
-    window.open(url, '_blank', 'noopener,noreferrer');
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    openBlobInNewTab(result.value);
   }
 
   async function decide(target) {
