@@ -279,9 +279,10 @@ describe('Campaign Management', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save as Draft' }));
     expect(await screen.findByText('Đã lưu thay đổi')).toBeInTheDocument();
     expect(getMockApiState().schedule.roomIds).toEqual([room.id]);
-    expect(getMockApiState().assignments[0].availability[0].start).toBe(
-      '2027-02-01T10:00:00+07:00',
-    );
+    // The form was opened before the interview date was known; both ends must carry it.
+    expect(getMockApiState().assignments[0].availability).toEqual([
+      { start: '2027-02-01T10:00:00+07:00', end: '2027-02-01T12:00:00+07:00' },
+    ]);
   });
 
   it('offers early close only while applications are open', async () => {
