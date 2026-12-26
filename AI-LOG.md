@@ -2504,3 +2504,23 @@ By hand: Nothing yet in the code; Minh chose to do this on the branch of #48. A 
 Verified: Red commits first. On Node 22: client 304, mock 19 and server 242 tests, lint, format and build pass. In headless Edge against the real API and PostgreSQL (`clubflow_test`, `APP_TODAY=2026-12-05`), before these two fixes and with a valid PDF: publish, two applications, CV opened as Executive and both interviewers, a same-applicant conflict, confirm, assessments, results and notifications. After the fixes: the CV of A01 opens, and a campaign with rooms chosen before its first save publishes.
 
 Limitations: A01, A02 and A03 share one CV, in the name of Nguyễn Minh Anh, so A03 (Pham Quoc Bao) shows it too. An existing database keeps the old CV files until `npm run seed` is run again.
+
+---
+
+## 2026-12-26 - PA#6 - production click-through, CV field and untrue texts
+
+Tool: Claude Code (Claude Opus 5.6) with the Claude in Chrome extension.
+
+Asked for: Click through the whole demo on the production build, then fix the CV field and three misleading texts found there.
+
+Kept: `FileField.jsx` empties the file input when the form is reset; before, the old file name stayed on screen and Chrome would not report the same file when it was picked again. Interview Scheduling shows no counts and no empty-table text before the first draft, because `summary` counts schedule rows (`docs/api/04-scheduling.md`), not shortlisted applications. Publishing results removes the "not visible to the applicant yet" message. The wrong-role page no longer names the demo options, which only a development build has. No change to the server, the contract or the seed.
+
+Changed: The scheduling test first changed a copy of the stub's state, so it was red for the wrong reason; `clearMockApiDraft` in `mockApi.js` now sets the state, and the stub returns no rows before a draft, as the server does. Clicking the fixed page showed a fourth untrue text ("Chưa có hồ sơ nào qua vòng CV."); the test was tightened until it failed, then the page was fixed.
+
+Rejected: Adding a shortlisted count to the schedule view (a contract change). Translating the server's English messages (they are contract texts).
+
+By hand: Nothing in the code; Minh asked for the fixes on the branch of #48. A team member must read the diff before the merge.
+
+Verified: Red commits first. On Node 22: client 307, mock 19 and server 242 tests, lint, format and build pass. Campaign Management tests timed out twice while the gates ran in parallel; alone they take about 2 s of the 10 s limit, and the full client suite passed with fewer workers. The first CV fix used `useEffect`, which made its new test fail once in a full run; `useLayoutEffect` empties the field in the same update. Before these fixes, commit `9028ef0` on the production build went from publish to results and notifications (`clubflow_test`, `APP_TODAY=2026-12-05`). After them, two applications with the same PDF were sent without a reload, and the wrong-role and scheduling pages were checked.
+
+Limitations: The extension sets the file directly, so choosing the same file again in Chrome's own file dialog was not tried. The removed results message and the last scheduling text are checked by tests only.
