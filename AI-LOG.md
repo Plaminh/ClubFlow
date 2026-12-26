@@ -2524,3 +2524,23 @@ By hand: Nothing in the code; Minh asked for the fixes on the branch of #48. A t
 Verified: Red commits first. On Node 22: client 307, mock 19 and server 242 tests, lint, format and build pass. Campaign Management tests timed out twice while the gates ran in parallel; alone they take about 2 s of the 10 s limit, and the full client suite passed with fewer workers. The first CV fix used `useEffect`, which made its new test fail once in a full run; `useLayoutEffect` empties the field in the same update. Before these fixes, commit `9028ef0` on the production build went from publish to results and notifications (`clubflow_test`, `APP_TODAY=2026-12-05`). After them, two applications with the same PDF were sent without a reload, and the wrong-role and scheduling pages were checked.
 
 Limitations: The extension sets the file directly, so choosing the same file again in Chrome's own file dialog was not tried. The removed results message and the last scheduling text are checked by tests only.
+
+---
+
+## 2026-12-26 - PA#6 - one general sample CV for the seeded applicants
+
+Tool: Claude Code (Claude Opus 5.6).
+
+Asked for: The seeded CV carried the name Nguyễn Minh Anh, so A03 (Pham Quoc Bao) showed another person's name. Minh was offered one CV per applicant or one general CV and chose the general one.
+
+Kept: `mock/data/sample-cv.pdf` is a new one-page PDF written for this purpose: marked as fictional, with no name, email, student id, faculty or year, so it fits A01-A03. This replaces the file chosen in the entry above. The seed code, the server, the contract and `client/public/demo/` are unchanged.
+
+Changed: Nothing after the first version.
+
+Rejected: One PDF per applicant (more files and a change to the seed code just before the hand-in).
+
+By hand: Nothing in the file. A team member must read the diff before the merge.
+
+Verified: Red commit first, for a test that asks for the new title and the fictional notice and refuses the applicants' names. On Node 22: client 307, mock 20 and server 242 tests, lint, format and build pass. The page was rendered to an image and read. The script that drew it (Python, reportlab) is not in the repository.
+
+Limitations: An existing database keeps the old CV files until `npm run seed` is run again.
