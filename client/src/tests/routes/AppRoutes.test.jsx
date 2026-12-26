@@ -69,6 +69,13 @@ describe('AppRoutes', () => {
     expect(screen.queryByLabelText('Mật khẩu')).not.toBeInTheDocument();
   });
 
+  it('tells a wrong role which account to use, without naming the development-only demo bar', async () => {
+    renderApp(ROUTES.EXECUTIVE_REVIEW, { accountId: 'ap-minhanh' });
+
+    const notice = await screen.findByText(/^Đăng nhập bằng tài khoản vai trò Ban tuyển dụng/);
+    expect(notice).not.toHaveTextContent(/tùy chọn demo/);
+  });
+
   it('keeps the API health check in the shell footer', async () => {
     renderApp(ROUTES.INTERVIEWER);
 
