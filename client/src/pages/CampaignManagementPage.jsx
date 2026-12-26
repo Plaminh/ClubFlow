@@ -490,7 +490,7 @@ export default function CampaignManagementPage() {
   const location = useLocation();
   const creating = searchParams.get('new') === '1';
   const campaignId = searchParams.get('campaignId') || undefined;
-  // A new draft still loads the primary campaign (the hook default) for the interviewer/room catalog.
+  // A new draft still loads the current campaign (the hook default) for the interviewer/room catalog.
   const { data, status, error, reload, ...actions } = useCampaign(
     creating ? undefined : campaignId,
   );
@@ -518,7 +518,7 @@ export default function CampaignManagementPage() {
 
   return (
     <CampaignWorkspace
-      key={`${campaignId ?? 'primary'}-${dataVersion}`}
+      key={`${data.campaign.id}-${dataVersion}`}
       view={data}
       actions={actions}
       created={Boolean(location.state?.created)}
