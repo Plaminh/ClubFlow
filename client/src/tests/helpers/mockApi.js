@@ -779,6 +779,9 @@ async function handleFetch(input, init = {}) {
       publishedAt: null,
     });
     campaignState.applications = [];
+    // As in docs/api/07: the setup endpoint configures rooms and interviewers, not this one.
+    campaignState.schedule.roomIds = [];
+    campaignState.assignments = [];
     updatePositions(positions);
     campaignState.created = true;
     return response(201, campaignView());

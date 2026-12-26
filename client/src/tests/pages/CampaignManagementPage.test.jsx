@@ -249,6 +249,41 @@ describe('Campaign Management', () => {
     expect(screen.getByRole('button', { name: 'Publish Campaign' })).toBeInTheDocument();
   });
 
+  it('keeps the rooms and availability chosen before the first save of a new campaign', async () => {
+    await openAs('accepting');
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo chiến dịch mới' }));
+    await screen.findByRole('heading', { level: 2, name: 'Thông tin chiến dịch' });
+    const fill = (label, value) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fireEvent.click(screen.getByRole('button', { name: '+ Thêm vị trí' }));
+    fill('Tên chiến dịch', 'ClubFlow 2027 Recruitment');
+    fill('Mô tả chiến dịch', 'Recruit the next cohort.');
+    fill('Hướng dẫn ứng tuyển', 'Submit one PDF CV.');
+    fill('Ngày mở đơn', '2027-01-10');
+    fill('Ngày đóng đơn', '2027-01-25');
+    fill('Ngày phỏng vấn', '2027-02-01');
+    fill('Ban (Department)', 'Communications');
+    fill('Tên vị trí (Position)', 'Content');
+    fill('Chỉ tiêu', '2');
+    const [room] = getMockApiState().rooms;
+    fireEvent.click(screen.getByRole('checkbox', { name: room.name }));
+    fireEvent.change(screen.getAllByLabelText('Rảnh từ')[0], { target: { value: '10:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save as Draft' }));
+
+    expect(await screen.findByText('Đã tạo bản nháp chiến dịch')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: room.name })).toBeChecked();
+    expect(screen.getAllByLabelText('Rảnh từ')[0]).toHaveValue('10:00');
+
+    // The next save sends them to the setup endpoint.
+    fireEvent.click(screen.getAllByRole('checkbox', { name: 'Content' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Save as Draft' }));
+    expect(await screen.findByText('Đã lưu thay đổi')).toBeInTheDocument();
+    expect(getMockApiState().schedule.roomIds).toEqual([room.id]);
+    expect(getMockApiState().assignments[0].availability[0].start).toBe(
+      '2027-02-01T10:00:00+07:00',
+    );
+  });
+
   it('offers early close only while applications are open', async () => {
     await openAs('screening');
     expect(screen.queryByRole('button', { name: 'Đóng nhận hồ sơ sớm' })).not.toBeInTheDocument();
