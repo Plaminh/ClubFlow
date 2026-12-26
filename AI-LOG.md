@@ -2484,3 +2484,23 @@ By hand: Not done yet; a team member must read the diff before the pull request 
 Verified: Red commit first (six failing tests in `publishedCampaign.test.jsx`), then green. On Node 22: client 32 files, 301 tests, mock 17 tests, lint, format and build pass. A script ran publish, two applications, shortlist, close, a same-applicant conflict, confirm, two assessments, results and notifications against the real API and PostgreSQL (`clubflow_test`) with `APP_TODAY=2026-12-05`.
 
 Limitations: The screens were not clicked through in a real browser. With the example `APP_TODAY=2026-11-18` a new campaign cannot overlap the seed's 2026-11-10 to 2026-12-02 period, so it opens later and cannot take applications that day. Once a newer campaign is published, the Executive screens show only that one; the older one opens only in Campaign Management with `?campaignId=`.
+
+---
+
+## 2026-12-26 - PA#6 - browser run, sample CV and rooms of a new campaign
+
+Tool: Claude Code (Claude Opus 5.6).
+
+Asked for: Click through the CV fix and a new campaign in a browser, then fix the two defects that run found, on the branch of pull request #48.
+
+Kept: `mock/data/sample-cv.pdf`, which the seed copies for A01-A03, is now the fictional one-page CV already in `client/public/demo/`. The old file had 84 bytes and no page, so no viewer could show it. `.gitattributes` marks PDFs as binary. A new campaign keeps the rooms and availability chosen before its first save: `POST /api/campaigns` does not store them (`docs/api/07-campaign-management.md`), so `CampaignManagementPage.jsx` holds them until the next save. The seed code, the contract and the server are unchanged.
+
+Changed: The first version of the rooms fix kept availability without a date, because the form opens before the interview date is chosen. The assistant found it when rereading the diff, tightened the test until it failed, then put the times on the saved interview date. The HTTP stub in `mockApi.js` returned rooms after a create, which hid the defect; it now answers as the contract says.
+
+Rejected: Storing rooms in `POST /api/campaigns` (a contract change). Calling the setup endpoint right after the create (it needs an assigned interviewer, and positions have no id before the first save).
+
+By hand: Nothing yet in the code; Minh chose to do this on the branch of #48. A team member must read the diff before the merge.
+
+Verified: Red commits first. On Node 22: client 304, mock 19 and server 242 tests, lint, format and build pass. In headless Edge against the real API and PostgreSQL (`clubflow_test`, `APP_TODAY=2026-12-05`), before these two fixes and with a valid PDF: publish, two applications, CV opened as Executive and both interviewers, a same-applicant conflict, confirm, assessments, results and notifications. After the fixes: the CV of A01 opens, and a campaign with rooms chosen before its first save publishes.
+
+Limitations: A01, A02 and A03 share one CV, in the name of Nguyễn Minh Anh, so A03 (Pham Quoc Bao) shows it too. An existing database keeps the old CV files until `npm run seed` is run again.
