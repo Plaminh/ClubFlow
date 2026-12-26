@@ -381,6 +381,8 @@ function ResultsPanel({ campaign }) {
     const result = await action.run(() => resultActions.publishRecorded(campaignId));
     setPublishOpen(false);
     if (result.ok) {
+      // Its "not visible to the applicant yet" text is no longer true.
+      setDecisionMessage(null);
       const ids = result.value?.publishedIds ?? [];
       setPublishMessage(
         ids.length
