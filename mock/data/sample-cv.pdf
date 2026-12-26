@@ -1,7 +1,249 @@
 %PDF-1.4
+%“Œ‹ž ReportLab Generated PDF document (opensource)
 1 0 obj
-<< /Type /Catalog >>
+<<
+/F1 2 0 R /F2 3 0 R
+>>
 endobj
+2 0 obj
+<<
+/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
+>>
+endobj
+3 0 obj
+<<
+/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
+>>
+endobj
+4 0 obj
+<<
+/Contents 8 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 7 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+5 0 obj
+<<
+/PageMode /UseNone /Pages 7 0 R /Type /Catalog
+>>
+endobj
+6 0 obj
+<<
+/Author (ClubFlow demo) /CreationDate (D:20000101000000+00'00') /Creator (anonymous) /Keywords () /ModDate (D:20000101000000+00'00') /Producer (ReportLab PDF Library - \(opensource\)) 
+  /Subject (Fictional data) /Title (Sample CV - fictional applicant) /Trapped /False
+>>
+endobj
+7 0 obj
+<<
+/Count 1 /Kids [ 4 0 R ] /Type /Pages
+>>
+endobj
+8 0 obj
+<<
+/Length 6010
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+.043137 .184314 .419608 rg
+BT /F2 26 Tf 31.2 TL ET
+BT 1 0 0 1 56 761.8898 Tm (Sample CV) Tj T* ET
+.317647 .34902 .415686 rg
+BT /F1 12 Tf 14.4 TL ET
+BT 1 0 0 1 56 739.8898 Tm (Student applying to a university club) Tj T* ET
+.917647 .941176 .980392 rg
+n
+60 695.8898 m
+535.2756 695.8898 l
+537.4868 695.8898 539.2756 697.6786 539.2756 699.8898 c
+539.2756 719.8898 l
+539.2756 722.101 537.4868 723.8898 535.2756 723.8898 c
+60 723.8898 l
+57.7888 723.8898 56 722.101 56 719.8898 c
+56 699.8898 l
+56 697.6786 57.7888 695.8898 60 695.8898 c
+h
+f*
+.043137 .184314 .419608 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 68 705.8898 Tm (Fictional sample for demonstration. It describes no real person.) Tj T* ET
+.043137 .184314 .419608 rg
+BT /F2 13 Tf 15.6 TL ET
+BT 1 0 0 1 56 659.8898 Tm (Objective) Tj T* ET
+.764706 .807843 .870588 RG
+n 56 652.8898 m 539.2756 652.8898 l S
+.105882 .133333 .188235 rg
+n
+62.5 636.0898 m
+62.5 636.9182 61.82843 637.5898 61 637.5898 c
+60.17157 637.5898 59.5 636.9182 59.5 636.0898 c
+59.5 635.2613 60.17157 634.5898 61 634.5898 c
+61.82843 634.5898 62.5 635.2613 62.5 636.0898 c
+f*
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 71 632.8898 Tm (Join a student club, learn from the team and contribute time every week.) Tj T* ET
+.043137 .184314 .419608 rg
+BT /F2 13 Tf 15.6 TL ET
+BT 1 0 0 1 56 602.8898 Tm (Education) Tj T* ET
+.764706 .807843 .870588 RG
+n 56 595.8898 m 539.2756 595.8898 l S
+.105882 .133333 .188235 rg
+BT /F2 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 56 575.8898 Tm (University student) Tj T* ET
+.317647 .34902 .415686 rg
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 56 560.8898 Tm (Undergraduate programme, currently enrolled) Tj T* ET
+.043137 .184314 .419608 rg
+BT /F2 13 Tf 15.6 TL ET
+BT 1 0 0 1 56 532.8898 Tm (Activities) Tj T* ET
+.764706 .807843 .870588 RG
+n 56 525.8898 m 539.2756 525.8898 l S
+.105882 .133333 .188235 rg
+BT /F2 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 56 505.8898 Tm (Class event team) Tj T* ET
+.317647 .34902 .415686 rg
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 56 490.8898 Tm (Volunteer) Tj T* ET
+.105882 .133333 .188235 rg
+n
+62.5 479.0898 m
+62.5 479.9182 61.82843 480.5898 61 480.5898 c
+60.17157 480.5898 59.5 479.9182 59.5 479.0898 c
+59.5 478.2613 60.17157 477.5898 61 477.5898 c
+61.82843 477.5898 62.5 478.2613 62.5 479.0898 c
+f*
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 71 475.8898 Tm (Helped plan two class events and kept the task list up to date.) Tj T* ET
+.105882 .133333 .188235 rg
+n
+62.5 462.0898 m
+62.5 462.9182 61.82843 463.5898 61 463.5898 c
+60.17157 463.5898 59.5 462.9182 59.5 462.0898 c
+59.5 461.2613 60.17157 460.5898 61 460.5898 c
+61.82843 460.5898 62.5 461.2613 62.5 462.0898 c
+f*
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 71 458.8898 Tm (Wrote short announcements and answered questions from participants.) Tj T* ET
+.105882 .133333 .188235 rg
+BT /F2 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 56 436.8898 Tm (Community reading day) Tj T* ET
+.317647 .34902 .415686 rg
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 56 421.8898 Tm (Volunteer) Tj T* ET
+.105882 .133333 .188235 rg
+n
+62.5 410.0898 m
+62.5 410.9182 61.82843 411.5898 61 411.5898 c
+60.17157 411.5898 59.5 410.9182 59.5 410.0898 c
+59.5 409.2613 60.17157 408.5898 61 408.5898 c
+61.82843 408.5898 62.5 409.2613 62.5 410.0898 c
+f*
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 71 406.8898 Tm (Welcomed visitors and helped set up the room.) Tj T* ET
+.043137 .184314 .419608 rg
+BT /F2 13 Tf 15.6 TL ET
+BT 1 0 0 1 56 376.8898 Tm (Skills) Tj T* ET
+.764706 .807843 .870588 RG
+n 56 369.8898 m 539.2756 369.8898 l S
+.105882 .133333 .188235 rg
+n
+62.5 353.0898 m
+62.5 353.9182 61.82843 354.5898 61 354.5898 c
+60.17157 354.5898 59.5 353.9182 59.5 353.0898 c
+59.5 352.2613 60.17157 351.5898 61 351.5898 c
+61.82843 351.5898 62.5 352.2613 62.5 353.0898 c
+f*
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 71 349.8898 Tm (Writing: clear posts, summaries and event notes) Tj T* ET
+.105882 .133333 .188235 rg
+n
+62.5 336.0898 m
+62.5 336.9182 61.82843 337.5898 61 337.5898 c
+60.17157 337.5898 59.5 336.9182 59.5 336.0898 c
+59.5 335.2613 60.17157 334.5898 61 334.5898 c
+61.82843 334.5898 62.5 335.2613 62.5 336.0898 c
+f*
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 71 332.8898 Tm (Communication: listening, group discussion, short presentations) Tj T* ET
+.105882 .133333 .188235 rg
+n
+62.5 319.0898 m
+62.5 319.9182 61.82843 320.5898 61 320.5898 c
+60.17157 320.5898 59.5 319.9182 59.5 319.0898 c
+59.5 318.2613 60.17157 317.5898 61 317.5898 c
+61.82843 317.5898 62.5 318.2613 62.5 319.0898 c
+f*
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 71 315.8898 Tm (Tools: documents, spreadsheets, slides, basic image editing) Tj T* ET
+.105882 .133333 .188235 rg
+n
+62.5 302.0898 m
+62.5 302.9182 61.82843 303.5898 61 303.5898 c
+60.17157 303.5898 59.5 302.9182 59.5 302.0898 c
+59.5 301.2613 60.17157 300.5898 61 300.5898 c
+61.82843 300.5898 62.5 301.2613 62.5 302.0898 c
+f*
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 71 298.8898 Tm (Languages: Vietnamese \(native\), English \(intermediate\)) Tj T* ET
+.043137 .184314 .419608 rg
+BT /F2 13 Tf 15.6 TL ET
+BT 1 0 0 1 56 268.8898 Tm (Availability) Tj T* ET
+.764706 .807843 .870588 RG
+n 56 261.8898 m 539.2756 261.8898 l S
+.105882 .133333 .188235 rg
+n
+62.5 245.0898 m
+62.5 245.9182 61.82843 246.5898 61 246.5898 c
+60.17157 246.5898 59.5 245.9182 59.5 245.0898 c
+59.5 244.2613 60.17157 243.5898 61 243.5898 c
+61.82843 243.5898 62.5 244.2613 62.5 245.0898 c
+f*
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 71 241.8898 Tm (Weekday evenings and Saturday mornings) Tj T* ET
+.043137 .184314 .419608 rg
+BT /F2 13 Tf 15.6 TL ET
+BT 1 0 0 1 56 211.8898 Tm (Interests) Tj T* ET
+.764706 .807843 .870588 RG
+n 56 204.8898 m 539.2756 204.8898 l S
+.105882 .133333 .188235 rg
+n
+62.5 188.0898 m
+62.5 188.9182 61.82843 189.5898 61 189.5898 c
+60.17157 189.5898 59.5 188.9182 59.5 188.0898 c
+59.5 187.2613 60.17157 186.5898 61 186.5898 c
+61.82843 186.5898 62.5 187.2613 62.5 188.0898 c
+f*
+BT /F1 10.5 Tf 12.6 TL ET
+BT 1 0 0 1 71 184.8898 Tm (Books, photography, team sports) Tj T* ET
+.317647 .34902 .415686 rg
+BT /F1 9 Tf 10.8 TL ET
+BT 1 0 0 1 56 40 Tm (ClubFlow demo data - Page 1 of 1) Tj T* ET
+ 
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000061 00000 n 
+0000000102 00000 n 
+0000000209 00000 n 
+0000000321 00000 n 
+0000000524 00000 n 
+0000000592 00000 n 
+0000000883 00000 n 
+0000000942 00000 n 
 trailer
-<< /Root 1 0 R >>
+<<
+/ID 
+[<5da385680125836f0c130d10035e1078><5da385680125836f0c130d10035e1078>]
+% ReportLab generated PDF document -- digest (opensource)
+
+/Info 6 0 R
+/Root 5 0 R
+/Size 9
+>>
+startxref
+7003
 %%EOF

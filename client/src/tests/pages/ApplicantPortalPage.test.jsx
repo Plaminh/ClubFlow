@@ -164,6 +164,26 @@ describe('Applicant Portal', () => {
     expect(within(table).queryByRole('link')).not.toBeInTheDocument();
   });
 
+  it('empties the file input after a submission, so the same CV can be chosen again', async () => {
+    await openTab('apply', { scenarioId: 'accepting', accountId: HAI_DANG });
+    fillValidForm();
+    // jsdom cannot fill a file input's value; stand in for the browser, which keeps the path
+    // and fires no change event when the same file is picked while it is still there.
+    let path = 'C:\\fakepath\\cv-hai-dang.pdf';
+    Object.defineProperty(screen.getByLabelText('CV (PDF, tối đa 5 MB)'), 'value', {
+      configurable: true,
+      get: () => path,
+      set: (next) => {
+        path = next;
+      },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Application' }));
+
+    expect(await screen.findByText('Đã gửi hồ sơ CF-032')).toBeInTheDocument();
+    expect(screen.getByLabelText('CV (PDF, tối đa 5 MB)').value).toBe('');
+  });
+
   it('points to the existing application instead of creating a duplicate (BR-05)', async () => {
     await openTab('apply', { scenarioId: 'accepting', accountId: MINH_ANH });
     const positionSelect = screen.getByLabelText('Vị trí ứng tuyển');

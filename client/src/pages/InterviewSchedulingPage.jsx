@@ -129,9 +129,14 @@ function SchedulingWorkspace({ initial, campaign, actions }) {
       .filter((assignment) => assignment.positionIds.includes(positionId))
       .map((assignment) => ({ id: assignment.interviewerId, name: assignment.interviewerName }));
 
-  const description = confirmed
-    ? `Lịch đã xác nhận cho ${summary.shortlisted} hồ sơ qua vòng CV · ngày phỏng vấn ${formatDate(schedule.settings.interviewDate)}.`
-    : `Lịch nháp cho ${summary.shortlisted} hồ sơ qua vòng CV · ngày phỏng vấn ${formatDate(schedule.settings.interviewDate)}.`;
+  // The summary counts schedule rows, so before the first draft it says nothing about how many
+  // applications are shortlisted.
+  const noSchedule = schedule.status === 'none';
+  const interviewDay = `ngày phỏng vấn ${formatDate(schedule.settings.interviewDate)}.`;
+  const scheduleLabel = confirmed ? 'Lịch đã xác nhận' : 'Lịch nháp';
+  const description = noSchedule
+    ? `Chưa có lịch nháp · ${interviewDay}`
+    : `${scheduleLabel} cho ${summary.shortlisted} hồ sơ qua vòng CV · ${interviewDay}`;
 
   if (schedule.zeroShortlisted) {
     return (
@@ -170,26 +175,32 @@ function SchedulingWorkspace({ initial, campaign, actions }) {
           onGenerate={requestGenerate}
         />
 
-        <section aria-label="Tổng quan trạng thái lịch">
-          <div className="stats-grid">
-            <StatCard value={summary.shortlisted} label="Hồ sơ đủ điều kiện" />
-            {confirmed ? (
-              <StatCard value={summary.confirmed} label="Confirmed" />
-            ) : (
-              <>
-                <StatCard value={summary.proposed} label="Proposed" />
-                <StatCard value={summary.conflict} label="Conflict" />
-                <StatCard value={summary.unassigned} label="Unassigned" />
-              </>
-            )}
-          </div>
-        </section>
+        {noSchedule ? null : (
+          <section aria-label="Tổng quan trạng thái lịch">
+            <div className="stats-grid">
+              <StatCard value={summary.shortlisted} label="Hồ sơ đủ điều kiện" />
+              {confirmed ? (
+                <StatCard value={summary.confirmed} label="Confirmed" />
+              ) : (
+                <>
+                  <StatCard value={summary.proposed} label="Proposed" />
+                  <StatCard value={summary.conflict} label="Conflict" />
+                  <StatCard value={summary.unassigned} label="Unassigned" />
+                </>
+              )}
+            </div>
+          </section>
+        )}
 
         <InterviewerAssignmentsCard assignments={schedule.assignments} />
 
         <Card
           title={confirmed ? 'Lịch Confirmed' : 'Lịch nháp'}
-          subtitle={`Trạng thái tính theo đúng ${summary.shortlisted} hồ sơ đã qua vòng CV.`}
+          subtitle={
+            noSchedule
+              ? 'Bấm “Tạo lịch nháp” để xếp lịch cho các hồ sơ đã qua vòng CV.'
+              : `Trạng thái tính theo đúng ${summary.shortlisted} hồ sơ đã qua vòng CV.`
+          }
           actions={
             <>
               {confirmed ? <Badge tone="success">Confirmed · chỉ đọc</Badge> : null}
@@ -234,15 +245,17 @@ function SchedulingWorkspace({ initial, campaign, actions }) {
                 </ul>
               </Alert>
             ) : null}
-            <ScheduleTable
-              caption={confirmed ? 'Lịch phỏng vấn đã xác nhận' : 'Bảng lịch nháp'}
-              rows={schedule.rows}
-              readOnly={confirmed}
-              onEdit={(row) => {
-                setRowError(null);
-                setEditing(row);
-              }}
-            />
+            {noSchedule ? null : (
+              <ScheduleTable
+                caption={confirmed ? 'Lịch phỏng vấn đã xác nhận' : 'Bảng lịch nháp'}
+                rows={schedule.rows}
+                readOnly={confirmed}
+                onEdit={(row) => {
+                  setRowError(null);
+                  setEditing(row);
+                }}
+              />
+            )}
           </div>
         </Card>
 
@@ -311,7 +324,7 @@ export default function InterviewSchedulingPage() {
 
   return (
     <SchedulingWorkspace
-      key={dataVersion}
+      key={`${data.campaign.id}-${dataVersion}`}
       initial={data.schedule}
       campaign={data.campaign}
       actions={actions}

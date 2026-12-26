@@ -23,12 +23,15 @@ export default function useApplicantPortal(isApplicant, ready = true) {
     { enabled: ready },
   );
 
+  // The campaign on screen, so a submission never goes to another one.
+  const campaignId = resource.data?.publicCampaign.campaign?.id;
+
   return {
     ...resource,
     status: resource.status === 'idle' ? 'loading' : resource.status,
     submitApplication: useCallback(
-      (formData, options) => portalService.submitApplication(formData, undefined, options),
-      [],
+      (formData, options) => portalService.submitApplication(formData, campaignId, options),
+      [campaignId],
     ),
     markNotificationsRead: useCallback(
       (options) => portalService.markNotificationsRead(options),

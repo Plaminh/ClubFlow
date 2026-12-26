@@ -81,6 +81,28 @@ function toForm(view) {
   };
 }
 
+/**
+ * POST /api/campaigns stores no rooms or interviewers (docs/api/07), so what was chosen before the
+ * first save stays in the form until the next save. A setup the server already has always wins.
+ */
+function withUnsavedSetup(form, view, unsavedSetup) {
+  const { roomIds, assignments } = view.interviewSetup;
+  if (!unsavedSetup || roomIds.length > 0 || assignments.length > 0) return form;
+  // The times were kept from before the interview date was chosen: put them on the saved date.
+  const onInterviewDate = (value) => `${form.interviewDate}${value.slice(value.indexOf('T'))}`;
+  return {
+    ...form,
+    roomIds: unsavedSetup.roomIds,
+    assignments: unsavedSetup.assignments.map((assignment) => ({
+      ...assignment,
+      availability: assignment.availability.map(({ start, end }) => ({
+        start: onInterviewDate(start),
+        end: onInterviewDate(end),
+      })),
+    })),
+  };
+}
+
 /** An unsaved draft that reuses the club's interviewer and room catalog from an existing campaign. */
 function blankView(catalog) {
   return {
@@ -111,8 +133,15 @@ function blankView(catalog) {
   };
 }
 
-function CampaignWorkspace({ view, actions, onCreated, onCreateNew, created = false }) {
-  const [form, setForm] = useState(() => toForm(view));
+function CampaignWorkspace({
+  view,
+  actions,
+  onCreated,
+  onCreateNew,
+  created = false,
+  unsavedSetup,
+}) {
+  const [form, setForm] = useState(() => withUnsavedSetup(toForm(view), view, unsavedSetup));
   const [current, setCurrent] = useState(view);
   const [errors, setErrors] = useState({});
   const [banner, setBanner] = useState(() =>
@@ -213,7 +242,10 @@ function CampaignWorkspace({ view, actions, onCreated, onCreateNew, created = fa
     const result = await action.run(() => actions.saveDraft(form));
     if (result.ok && !form.id) {
       // The first save of a new campaign creates it; continue on its own id.
-      onCreated(result.value.campaign.id);
+      onCreated(result.value.campaign.id, {
+        roomIds: form.roomIds,
+        assignments: form.assignments,
+      });
       return;
     }
     if (result.ok) {
@@ -490,7 +522,7 @@ export default function CampaignManagementPage() {
   const location = useLocation();
   const creating = searchParams.get('new') === '1';
   const campaignId = searchParams.get('campaignId') || undefined;
-  // A new draft still loads the primary campaign (the hook default) for the interviewer/room catalog.
+  // A new draft still loads the current campaign (the hook default) for the interviewer/room catalog.
   const { data, status, error, reload, ...actions } = useCampaign(
     creating ? undefined : campaignId,
   );
@@ -511,17 +543,20 @@ export default function CampaignManagementPage() {
         key={`new-${dataVersion}`}
         view={blankView(data)}
         actions={{ ...actions, saveDraft: (form) => actions.createCampaign(form) }}
-        onCreated={(id) => setSearchParams({ campaignId: id }, { state: { created: true } })}
+        onCreated={(id, unsavedSetup) =>
+          setSearchParams({ campaignId: id }, { state: { created: true, unsavedSetup } })
+        }
       />
     );
   }
 
   return (
     <CampaignWorkspace
-      key={`${campaignId ?? 'primary'}-${dataVersion}`}
+      key={`${data.campaign.id}-${dataVersion}`}
       view={data}
       actions={actions}
       created={Boolean(location.state?.created)}
+      unsavedSetup={location.state?.unsavedSetup}
       onCreateNew={() => setSearchParams({ new: '1' })}
     />
   );

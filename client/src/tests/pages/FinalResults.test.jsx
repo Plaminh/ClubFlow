@@ -107,6 +107,8 @@ describe('Application Review — Final Results', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Publish Results' }));
 
     expect(await screen.findByText('Đã công bố CF-027')).toBeInTheDocument();
+    // The "not visible to the applicant yet" message is no longer true once published.
+    expect(screen.queryByText(/Kết quả chưa hiển thị cho ứng viên/)).not.toBeInTheDocument();
     expect(screen.queryByText(/mô phỏng/)).not.toBeInTheDocument();
     expect(await screen.findByText('Không có kết quả nào đang chờ công bố.')).toBeInTheDocument();
 

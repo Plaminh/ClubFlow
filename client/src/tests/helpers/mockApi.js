@@ -68,6 +68,11 @@ export function setMockApiScenario(scenarioId) {
   campaignState = buildScenarioState(scenarioId);
 }
 
+/** Makes the published campaign another one than the seed's, as after publishing a new campaign. */
+export function setMockApiCampaignId(id) {
+  campaignState.campaign.id = id;
+}
+
 /** The user a real sign-in would have saved for this demo account id. */
 export function sessionUserFor(accountId) {
   return (
@@ -106,6 +111,11 @@ export function setMockApiClock(now) {
 /** Read-only snapshot of server-side state, to assert real HTTP mutations. */
 export function getMockApiState() {
   return structuredClone(campaignState);
+}
+
+/** The state before the first Generate: applications are screened, no draft exists. */
+export function clearMockApiDraft() {
+  Object.assign(campaignState.schedule, { status: 'none', dirty: false, savedAt: null });
 }
 
 export function setMockApiDelay(milliseconds) {
@@ -325,6 +335,8 @@ function filteredApplications(url) {
 }
 
 function scheduleView() {
+  // Like the server: before the first Generate there are no rows, and the summary counts rows.
+  const noRows = mode === 'empty' || campaignState.schedule.status === 'none';
   const evaluated = evaluateSchedule(campaignState);
   const saved =
     campaignState.schedule.status !== 'none' &&
@@ -350,16 +362,15 @@ function scheduleView() {
     },
     assignments: campaignView().interviewSetup.assignments,
     rooms: campaignState.rooms,
-    rows: mode === 'empty' ? [] : evaluated.rows,
-    summary:
-      mode === 'empty'
-        ? { total: 0, proposed: 0, conflict: 0, unassigned: 0 }
-        : {
-            total: evaluated.summary.shortlisted,
-            proposed: evaluated.summary.proposed,
-            conflict: evaluated.summary.conflict,
-            unassigned: evaluated.summary.unassigned,
-          },
+    rows: noRows ? [] : evaluated.rows,
+    summary: noRows
+      ? { total: 0, proposed: 0, conflict: 0, unassigned: 0 }
+      : {
+          total: evaluated.summary.shortlisted,
+          proposed: evaluated.summary.proposed,
+          conflict: evaluated.summary.conflict,
+          unassigned: evaluated.summary.unassigned,
+        },
     conditions,
     status: campaignState.schedule.status,
     dirty: Boolean(campaignState.schedule.dirty),
@@ -774,6 +785,9 @@ async function handleFetch(input, init = {}) {
       publishedAt: null,
     });
     campaignState.applications = [];
+    // As in docs/api/07: the setup endpoint configures rooms and interviewers, not this one.
+    campaignState.schedule.roomIds = [];
+    campaignState.assignments = [];
     updatePositions(positions);
     campaignState.created = true;
     return response(201, campaignView());

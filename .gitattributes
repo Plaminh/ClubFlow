@@ -1,0 +1,2 @@
+# PDFs hold byte offsets: a line-ending conversion breaks them.
+*.pdf binary

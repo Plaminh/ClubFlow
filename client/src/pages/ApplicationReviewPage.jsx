@@ -30,6 +30,7 @@ import useDebouncedValue from '../hooks/useDebouncedValue.js';
 import { ROUTES, TAB_QUERY_PARAM } from '../routes/paths.js';
 import { downloadText } from '../utils/csv.js';
 import { formatDate } from '../utils/format.js';
+import { openBlobInNewTab } from '../utils/openBlob.js';
 
 const TABS = [
   { id: 'screening', label: 'CV Screening', marker: 'A' },
@@ -39,8 +40,9 @@ const TABS = [
 const INITIAL_QUERY = { search: '', positionId: '', status: '', sort: 'newest', page: 1 };
 const SEARCH_DEBOUNCE_MS = 300;
 
-/** `campaign` is the page's single useCampaign() resource (positions for the filter). */
+/** `campaign` is the page's single useCampaign() resource (its id, positions for the filter). */
 function ScreeningPanel({ campaign }) {
+  const campaignId = campaign.data?.campaign.id;
   const [query, setQuery] = useState(INITIAL_QUERY);
   const [selectedId, setSelectedId] = useState(null);
   const [focusDetail, setFocusDetail] = useState(false);
@@ -56,8 +58,8 @@ function ScreeningPanel({ campaign }) {
     () => ({ ...query, search: debouncedSearch }),
     [query, debouncedSearch],
   );
-  const overview = useApplications(requestQuery);
-  const detail = useApplicationDetail(selectedId);
+  const overview = useApplications(requestQuery, campaignId);
+  const detail = useApplicationDetail(selectedId, campaignId);
   const action = useAction();
   // Never show (or act on) the previous application while the newly selected one loads.
   const current = detail.data && detail.data.id === selectedId ? detail.data : null;
@@ -92,7 +94,7 @@ function ScreeningPanel({ campaign }) {
 
   async function saveNote(note) {
     const id = current.id;
-    const result = await action.run(() => applicationActions.saveNote(id, note));
+    const result = await action.run(() => applicationActions.saveNote(campaignId, id, note));
     setMessage(
       result.ok
         ? { applicationId: id, tone: 'success', title: 'Đã lưu ghi chú nội bộ' }
@@ -116,15 +118,13 @@ function ScreeningPanel({ campaign }) {
       });
       return;
     }
-    const url = URL.createObjectURL(result.value);
-    window.open(url, '_blank', 'noopener,noreferrer');
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    openBlobInNewTab(result.value);
   }
 
   async function decide(target) {
     setConfirming(null);
     const { id, status } = target;
-    const result = await action.run(() => applicationActions.setScreening(id, status));
+    const result = await action.run(() => applicationActions.setScreening(campaignId, id, status));
     if (result.ok) {
       setMessage({
         applicationId: id,
@@ -145,7 +145,7 @@ function ScreeningPanel({ campaign }) {
   }
 
   async function exportCsv() {
-    const result = await action.run(() => applicationActions.exportCsv(requestQuery));
+    const result = await action.run(() => applicationActions.exportCsv(campaignId, requestQuery));
     if (result.ok) {
       downloadText(result.value.fileName, result.value.content);
       setExportMessage({
@@ -311,8 +311,9 @@ function ScreeningPanel({ campaign }) {
   );
 }
 
-function ResultsPanel() {
-  const results = useFinalResults();
+function ResultsPanel({ campaign }) {
+  const campaignId = campaign.data?.campaign.id;
+  const results = useFinalResults(campaignId);
   const [chosenId, setChosenId] = useState(null);
   const [assessmentOpen, setAssessmentOpen] = useState(false);
   const [decisionMessage, setDecisionMessage] = useState(null);
@@ -322,12 +323,14 @@ function ResultsPanel() {
   const rows = results.data?.rows ?? [];
   const selected = rows.find((row) => row.applicationId === chosenId) ?? rows[0] ?? null;
   const assessment = useAssessment(
+    campaignId,
     selected?.applicationId,
     assessmentOpen && selected?.assessmentStatus === 'submitted',
   );
 
-  if (results.status !== 'success') {
-    return <AsyncContent status={results.status} error={results.error} onRetry={results.reload} />;
+  const waiting = campaign.status === 'success' ? results : campaign;
+  if (waiting.status !== 'success') {
+    return <AsyncContent status={waiting.status} error={waiting.error} onRetry={waiting.reload} />;
   }
 
   const { scheduleConfirmed, interviewDate, rejectedIds } = results.data;
@@ -357,7 +360,7 @@ function ResultsPanel() {
 
   async function record(decision) {
     const id = selected.applicationId;
-    const result = await action.run(() => resultActions.record(id, decision));
+    const result = await action.run(() => resultActions.record(campaignId, id, decision));
     if (result.ok) {
       setDecisionMessage({
         tone: 'success',
@@ -375,9 +378,11 @@ function ResultsPanel() {
   }
 
   async function publish() {
-    const result = await action.run(() => resultActions.publishRecorded());
+    const result = await action.run(() => resultActions.publishRecorded(campaignId));
     setPublishOpen(false);
     if (result.ok) {
+      // Its "not visible to the applicant yet" text is no longer true.
+      setDecisionMessage(null);
       const ids = result.value?.publishedIds ?? [];
       setPublishMessage(
         ids.length
@@ -488,7 +493,7 @@ export default function ApplicationReviewPage() {
         {tab === 'screening' ? (
           <ScreeningPanel key={dataVersion} campaign={campaignResource} />
         ) : (
-          <ResultsPanel key={dataVersion} />
+          <ResultsPanel key={dataVersion} campaign={campaignResource} />
         )}
       </div>
     </MainTemplate>

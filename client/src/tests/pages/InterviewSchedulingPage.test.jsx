@@ -2,7 +2,13 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import * as applicationService from '../../services/applicationService.js';
 import { EXECUTIVE, renderApp } from '../helpers/renderApp.jsx';
-import { getMockApiState, setMockApiDelay, setMockApiMode } from '../helpers/mockApi.js';
+import {
+  clearMockApiDraft,
+  getMockApiState,
+  setMockApiDelay,
+  setMockApiMode,
+  setMockApiScenario,
+} from '../helpers/mockApi.js';
 
 const PATH = '/executive/scheduling';
 
@@ -73,6 +79,20 @@ describe('Interview Scheduling', () => {
     expect(statuses.filter((status) => status === 'Conflict')).toHaveLength(2);
     expect(statuses.filter((status) => status === 'Proposed')).toHaveLength(1);
     expect(statuses.filter((status) => status === 'Unassigned')).toHaveLength(1);
+  });
+
+  it('claims no count of shortlisted applications before the first draft', async () => {
+    setMockApiScenario('screening');
+    clearMockApiDraft();
+    // No scenarioId here: renderApp would reset the schedule changed above.
+    renderApp(PATH, { accountId: EXECUTIVE });
+
+    expect(await screen.findByText(/^Chưa có lịch nháp · ngày phỏng vấn/)).toBeInTheDocument();
+    expect(screen.queryByText(/\d+ hồ sơ (đã )?qua vòng CV/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Chưa có hồ sơ nào qua vòng CV.')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Tổng quan trạng thái lịch' }),
+    ).not.toBeInTheDocument();
   });
 
   it('explains real conflicts, including the same applicant across positions (BR-11)', async () => {

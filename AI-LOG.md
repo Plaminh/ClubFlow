@@ -2448,3 +2448,99 @@ By hand: The owner chose "development build only" among keep, hide and remove.
 Verified: Red commit first (four failing tests: the production sign-in page and layout with `vi.stubEnv('DEV', false)`, and `studentC` in the list), then green: root `npm test` 31 files, 294 tests and 8 files, 17 tests passed; lint and format clean. A `NODE_ENV=production` build contains no `ClubFlowDemo!` string and no DemoBar.
 
 Limitations: The unused card heading text is still in the bundle as dead JSX; it shows nothing.
+
+## 2026-12-11 - PA#6 - the CV opens in its new tab again
+
+Tool: Claude Code (Claude Opus 5.5).
+
+Asked for: While rehearsing the PA#6 main-flow recording on the `final` build, "Mở CV được bảo vệ (PDF)" opened a tab with `ERR_FILE_NOT_FOUND`; fix it on a branch, not on `final`.
+
+Kept: `client/src/utils/openBlob.js` (`openBlobInNewTab`) opens the downloaded CV and revokes its blob URL after 60 s instead of 0 ms; `ApplicationReviewPage.jsx` and `InterviewerWorkspacePage.jsx` both call it instead of their own copy of the three lines. The API, the contract and the server are unchanged: the request already answered `200 application/pdf` with `nosniff`.
+
+Rejected: Changing the code at `final` and moving the `final` tag to the new commit (the PA#5 zip records `51d30ba`, the rubric demos that commit and counts a fix after the deadline only when told in the oral; moving a pushed tag also breaks AGENTS.md). Dropping `noopener` so the opener could keep the URL (the new tab would get `window.opener`).
+
+By hand: The owner chose the branch over editing `final`; the bug was seen by the owner in Edge.
+
+Verified: Red commit first (`f68349e`, one test per CV button: `revokeObjectURL` must not run right after `window.open`; both failed), then green (`8585ebb`). Under Node 22: format and lint clean; client 31 files, 297 tests and mock 8 files, 17 tests passed; production build passed. Server tests were not run: the change is client-only and the local database was in use for the recording.
+
+Limitations: The assistant's first screen-recording attempt opened the CV in an injected in-page viewer, which hid this bug; the fix was only found when the owner clicked the real button. The `final` build used for the PA#6 demo still has the bug.
+
+---
+
+## 2026-12-26 - PA#6 - screens follow the published campaign
+
+Tool: Claude Code (Claude Opus 5.6).
+
+Asked for: A campaign published in the app must be usable up to its results; the screens were tied to the seed campaign `cmp-2026-hk1`.
+
+Kept: `getCurrentCampaignId` in `campaignService.js` reads `GET /api/campaigns/current`. Campaign Management, Application Review, Final Results and Interview Scheduling load that campaign and send every action to the id on screen. The Applicant Portal submits to the campaign it shows and lists the applicant's applications of every campaign; the Interviewer Workspace lets the server choose the campaign. No change to the server, the contract, the seed or an existing test.
+
+Changed: The assistant had first advised recording publish to results in one run; reading the code showed the client could not do it, which led to this fix.
+
+Rejected: Looking the current campaign up again before each action (a campaign published in between could receive a schedule confirmation or a results publication meant for the other one). Loosening `ACTIVE_CAMPAIGN_CONFLICT` so that a second campaign can be active next to the seed's: the contract asks for that rule.
+
+By hand: Not done yet; a team member must read the diff before the pull request is merged.
+
+Verified: Red commit first (six failing tests in `publishedCampaign.test.jsx`), then green. On Node 22: client 32 files, 301 tests, mock 17 tests, lint, format and build pass. A script ran publish, two applications, shortlist, close, a same-applicant conflict, confirm, two assessments, results and notifications against the real API and PostgreSQL (`clubflow_test`) with `APP_TODAY=2026-12-05`.
+
+Limitations: The screens were not clicked through in a real browser. With the example `APP_TODAY=2026-11-18` a new campaign cannot overlap the seed's 2026-11-10 to 2026-12-02 period, so it opens later and cannot take applications that day. Once a newer campaign is published, the Executive screens show only that one; the older one opens only in Campaign Management with `?campaignId=`.
+
+---
+
+## 2026-12-26 - PA#6 - browser run, sample CV and rooms of a new campaign
+
+Tool: Claude Code (Claude Opus 5.6).
+
+Asked for: Click through the CV fix and a new campaign in a browser, then fix the two defects that run found, on the branch of pull request #48.
+
+Kept: `mock/data/sample-cv.pdf`, which the seed copies for A01-A03, is now the fictional one-page CV already in `client/public/demo/`. The old file had 84 bytes and no page, so no viewer could show it. `.gitattributes` marks PDFs as binary. A new campaign keeps the rooms and availability chosen before its first save: `POST /api/campaigns` does not store them (`docs/api/07-campaign-management.md`), so `CampaignManagementPage.jsx` holds them until the next save. The seed code, the contract and the server are unchanged.
+
+Changed: The first version of the rooms fix kept availability without a date, because the form opens before the interview date is chosen. The assistant found it when rereading the diff, tightened the test until it failed, then put the times on the saved interview date. The HTTP stub in `mockApi.js` returned rooms after a create, which hid the defect; it now answers as the contract says.
+
+Rejected: Storing rooms in `POST /api/campaigns` (a contract change). Calling the setup endpoint right after the create (it needs an assigned interviewer, and positions have no id before the first save).
+
+By hand: Nothing yet in the code; Minh chose to do this on the branch of #48. A team member must read the diff before the merge.
+
+Verified: Red commits first. On Node 22: client 304, mock 19 and server 242 tests, lint, format and build pass. In headless Edge against the real API and PostgreSQL (`clubflow_test`, `APP_TODAY=2026-12-05`), before these two fixes and with a valid PDF: publish, two applications, CV opened as Executive and both interviewers, a same-applicant conflict, confirm, assessments, results and notifications. After the fixes: the CV of A01 opens, and a campaign with rooms chosen before its first save publishes.
+
+Limitations: A01, A02 and A03 share one CV, in the name of Nguyễn Minh Anh, so A03 (Pham Quoc Bao) shows it too. An existing database keeps the old CV files until `npm run seed` is run again.
+
+---
+
+## 2026-12-26 - PA#6 - production click-through, CV field and untrue texts
+
+Tool: Claude Code (Claude Opus 5.6) with the Claude in Chrome extension.
+
+Asked for: Click through the whole demo on the production build, then fix the CV field and three misleading texts found there.
+
+Kept: `FileField.jsx` empties the file input when the form is reset; before, the old file name stayed on screen and Chrome would not report the same file when it was picked again. Interview Scheduling shows no counts and no empty-table text before the first draft, because `summary` counts schedule rows (`docs/api/04-scheduling.md`), not shortlisted applications. Publishing results removes the "not visible to the applicant yet" message. The wrong-role page no longer names the demo options, which only a development build has. No change to the server, the contract or the seed.
+
+Changed: The scheduling test first changed a copy of the stub's state, so it was red for the wrong reason; `clearMockApiDraft` in `mockApi.js` now sets the state, and the stub returns no rows before a draft, as the server does. Clicking the fixed page showed a fourth untrue text ("Chưa có hồ sơ nào qua vòng CV."); the test was tightened until it failed, then the page was fixed.
+
+Rejected: Adding a shortlisted count to the schedule view (a contract change). Translating the server's English messages (they are contract texts).
+
+By hand: Nothing in the code; Minh asked for the fixes on the branch of #48. A team member must read the diff before the merge.
+
+Verified: Red commits first. On Node 22: client 307, mock 19 and server 242 tests, lint, format and build pass. Campaign Management tests timed out twice while the gates ran in parallel; alone they take about 2 s of the 10 s limit, and the full client suite passed with fewer workers. The first CV fix used `useEffect`, which made its new test fail once in a full run; `useLayoutEffect` empties the field in the same update. Before these fixes, commit `9028ef0` on the production build went from publish to results and notifications (`clubflow_test`, `APP_TODAY=2026-12-05`). After them, two applications with the same PDF were sent without a reload, and the wrong-role and scheduling pages were checked.
+
+Limitations: The extension sets the file directly, so choosing the same file again in Chrome's own file dialog was not tried. The removed results message and the last scheduling text are checked by tests only.
+
+---
+
+## 2026-12-26 - PA#6 - one general sample CV for the seeded applicants
+
+Tool: Claude Code (Claude Opus 5.6).
+
+Asked for: The seeded CV carried the name Nguyễn Minh Anh, so A03 (Pham Quoc Bao) showed another person's name. Minh was offered one CV per applicant or one general CV and chose the general one.
+
+Kept: `mock/data/sample-cv.pdf` is a new one-page PDF written for this purpose: marked as fictional, with no name, email, student id, faculty or year, so it fits A01-A03. This replaces the file chosen in the entry above. The seed code, the server, the contract and `client/public/demo/` are unchanged.
+
+Changed: Nothing after the first version.
+
+Rejected: One PDF per applicant (more files and a change to the seed code just before the hand-in).
+
+By hand: Nothing in the file. A team member must read the diff before the merge.
+
+Verified: Red commit first, for a test that asks for the new title and the fictional notice and refuses the applicants' names. On Node 22: client 307, mock 20 and server 242 tests, lint, format and build pass. The page was rendered to an image and read. The script that drew it (Python, reportlab) is not in the repository.
+
+Limitations: An existing database keeps the old CV files until `npm run seed` is run again.

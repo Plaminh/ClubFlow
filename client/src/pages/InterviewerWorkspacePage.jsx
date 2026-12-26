@@ -18,6 +18,7 @@ import {
   useInterviewDetail,
 } from '../hooks/useInterviewerWorkspace.js';
 import { formatDate } from '../utils/format.js';
+import { openBlobInNewTab } from '../utils/openBlob.js';
 
 export default function InterviewerWorkspacePage() {
   const { account } = useDemoSession();
@@ -76,9 +77,7 @@ export default function InterviewerWorkspacePage() {
       setMessage({ tone: 'error', title: 'Chưa mở được CV', text: result.error?.message });
       return;
     }
-    const url = URL.createObjectURL(result.value);
-    window.open(url, '_blank', 'noopener,noreferrer');
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    openBlobInNewTab(result.value);
   }
 
   async function submitAssessment(id, values) {

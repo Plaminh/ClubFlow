@@ -1,5 +1,6 @@
 import { apiClient } from './apiClient.js';
 
+/** The seed campaign: only a fallback while no campaign is published. */
 export const PRIMARY_CAMPAIGN_ID = 'cmp-2026-hk1';
 
 function positionInput(position) {
@@ -43,6 +44,16 @@ export function setupInput(draft) {
 
 export function getCampaign(campaignId = PRIMARY_CAMPAIGN_ID, options = {}) {
   return apiClient(`/campaigns/${campaignId}`, options);
+}
+
+/** Id of the campaign the club is running: the published one the public portal shows. */
+export async function getCurrentCampaignId(options = {}) {
+  try {
+    return (await apiClient('/campaigns/current', options)).campaign.id;
+  } catch (error) {
+    if (error?.code === 'NO_PUBLIC_CAMPAIGN') return PRIMARY_CAMPAIGN_ID;
+    throw error;
+  }
 }
 
 export function createCampaign(draft, options = {}) {
