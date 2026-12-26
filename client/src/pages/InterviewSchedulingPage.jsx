@@ -245,15 +245,17 @@ function SchedulingWorkspace({ initial, campaign, actions }) {
                 </ul>
               </Alert>
             ) : null}
-            <ScheduleTable
-              caption={confirmed ? 'Lịch phỏng vấn đã xác nhận' : 'Bảng lịch nháp'}
-              rows={schedule.rows}
-              readOnly={confirmed}
-              onEdit={(row) => {
-                setRowError(null);
-                setEditing(row);
-              }}
-            />
+            {noSchedule ? null : (
+              <ScheduleTable
+                caption={confirmed ? 'Lịch phỏng vấn đã xác nhận' : 'Bảng lịch nháp'}
+                rows={schedule.rows}
+                readOnly={confirmed}
+                onEdit={(row) => {
+                  setRowError(null);
+                  setEditing(row);
+                }}
+              />
+            )}
           </div>
         </Card>
 
