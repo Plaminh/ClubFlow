@@ -311,7 +311,7 @@ export default function InterviewSchedulingPage() {
 
   return (
     <SchedulingWorkspace
-      key={dataVersion}
+      key={`${data.campaign.id}-${dataVersion}`}
       initial={data.schedule}
       campaign={data.campaign}
       actions={actions}

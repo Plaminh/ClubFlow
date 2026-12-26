@@ -68,6 +68,11 @@ export function setMockApiScenario(scenarioId) {
   campaignState = buildScenarioState(scenarioId);
 }
 
+/** Makes the published campaign another one than the seed's, as after publishing a new campaign. */
+export function setMockApiCampaignId(id) {
+  campaignState.campaign.id = id;
+}
+
 /** The user a real sign-in would have saved for this demo account id. */
 export function sessionUserFor(accountId) {
   return (

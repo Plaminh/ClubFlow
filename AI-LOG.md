@@ -2464,3 +2464,23 @@ By hand: The owner chose the branch over editing `final`; the bug was seen by th
 Verified: Red commit first (`f68349e`, one test per CV button: `revokeObjectURL` must not run right after `window.open`; both failed), then green (`8585ebb`). Under Node 22: format and lint clean; client 31 files, 297 tests and mock 8 files, 17 tests passed; production build passed. Server tests were not run: the change is client-only and the local database was in use for the recording.
 
 Limitations: The assistant's first screen-recording attempt opened the CV in an injected in-page viewer, which hid this bug; the fix was only found when the owner clicked the real button. The `final` build used for the PA#6 demo still has the bug.
+
+---
+
+## 2026-12-26 - PA#6 - screens follow the published campaign
+
+Tool: Claude Code (Claude Opus 5.6).
+
+Asked for: A campaign published in the app must be usable up to its results; the screens were tied to the seed campaign `cmp-2026-hk1`.
+
+Kept: `getCurrentCampaignId` in `campaignService.js` reads `GET /api/campaigns/current`. Campaign Management, Application Review, Final Results and Interview Scheduling load that campaign and send every action to the id on screen. The Applicant Portal submits to the campaign it shows and lists the applicant's applications of every campaign; the Interviewer Workspace lets the server choose the campaign. No change to the server, the contract, the seed or an existing test.
+
+Changed: The assistant had first advised recording publish to results in one run; reading the code showed the client could not do it, which led to this fix.
+
+Rejected: Looking the current campaign up again before each action (a campaign published in between could receive a schedule confirmation or a results publication meant for the other one). Loosening `ACTIVE_CAMPAIGN_CONFLICT` so that a second campaign can be active next to the seed's: the contract asks for that rule.
+
+By hand: Not done yet; a team member must read the diff before the pull request is merged.
+
+Verified: Red commit first (six failing tests in `publishedCampaign.test.jsx`), then green. On Node 22: client 32 files, 301 tests, mock 17 tests, lint, format and build pass. A script ran publish, two applications, shortlist, close, a same-applicant conflict, confirm, two assessments, results and notifications against the real API and PostgreSQL (`clubflow_test`) with `APP_TODAY=2026-12-05`.
+
+Limitations: The screens were not clicked through in a real browser. With the example `APP_TODAY=2026-11-18` a new campaign cannot overlap the seed's 2026-11-10 to 2026-12-02 period, so it opens later and cannot take applications that day. Once a newer campaign is published, the Executive screens show only that one; the older one opens only in Campaign Management with `?campaignId=`.

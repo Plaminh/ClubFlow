@@ -1,5 +1,4 @@
 import { apiClient } from './apiClient.js';
-import { PRIMARY_CAMPAIGN_ID } from './campaignService.js';
 
 function applicationView(application) {
   return {
@@ -24,12 +23,13 @@ export async function getPublicCampaign(options = {}) {
   }
 }
 
-export async function listMyApplications(campaignId = PRIMARY_CAMPAIGN_ID, options = {}) {
+/** Without a `campaignId`, the applicant's applications of every campaign. */
+export async function listMyApplications(campaignId, options = {}) {
   const response = await apiClient('/me/applications', { ...options, query: { campaignId } });
   return response.items.map(applicationView);
 }
 
-export async function submitApplication(formData, campaignId = PRIMARY_CAMPAIGN_ID, options = {}) {
+export async function submitApplication(formData, campaignId, options = {}) {
   const payload = new FormData();
   payload.set('campaignId', campaignId);
   for (const [key, value] of formData.entries()) payload.append(key, value);

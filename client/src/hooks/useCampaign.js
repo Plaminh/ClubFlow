@@ -2,11 +2,18 @@ import { useCallback } from 'react';
 import * as campaignService from '../services/campaignService.js';
 import useServiceData from './useServiceData.js';
 
-export default function useCampaign(campaignId = campaignService.PRIMARY_CAMPAIGN_ID) {
+/** Loads `requestedId`, or the current campaign when no id is given. */
+export default function useCampaign(requestedId) {
   const resource = useServiceData(
-    ({ signal }) => campaignService.getCampaign(campaignId, { signal }),
-    [campaignId],
+    async ({ signal }) =>
+      campaignService.getCampaign(
+        requestedId ?? (await campaignService.getCurrentCampaignId({ signal })),
+        { signal },
+      ),
+    [requestedId],
   );
+  // Actions go to the campaign on screen, even if another one is published meanwhile.
+  const campaignId = resource.data?.campaign.id;
   return {
     ...resource,
     saveDraft: useCallback(

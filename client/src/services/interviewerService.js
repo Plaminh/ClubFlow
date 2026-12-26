@@ -5,7 +5,6 @@
  * screening notes; this adapter only maps DTOs to the UI view model.
  */
 import { apiClient, apiDownload } from './apiClient.js';
-import { PRIMARY_CAMPAIGN_ID } from './campaignService.js';
 
 function timingOf(interview) {
   return interview.completed ? 'completed' : 'upcoming';
@@ -21,7 +20,8 @@ function summaryOf(interview, submitted) {
   };
 }
 
-export async function listAssignedInterviews(options = {}, campaignId = PRIMARY_CAMPAIGN_ID) {
+/** Without a `campaignId`, the server answers for the current published campaign. */
+export async function listAssignedInterviews(options = {}, campaignId) {
   const view = await apiClient('/me/interviews', { ...options, query: { campaignId } });
   return {
     ...view,
