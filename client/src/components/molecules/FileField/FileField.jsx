@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { formatMegabytes } from '../../../utils/validation.js';
 import FormField from '../FormField/index.js';
 
@@ -10,8 +10,8 @@ export default function FileField({ id, label, accept, file, hint, error, disabl
   const inputRef = useRef(null);
 
   // The browser keeps the picked file after the form is reset, and picking the same file again
-  // then fires no change event. Emptying the input keeps it in step with `file`.
-  useEffect(() => {
+  // then fires no change event. A layout effect empties it in the same update as `file`.
+  useLayoutEffect(() => {
     if (!file && inputRef.current) inputRef.current.value = '';
   }, [file]);
 
