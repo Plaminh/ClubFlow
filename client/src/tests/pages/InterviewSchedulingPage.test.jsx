@@ -89,6 +89,7 @@ describe('Interview Scheduling', () => {
 
     expect(await screen.findByText(/^Chưa có lịch nháp · ngày phỏng vấn/)).toBeInTheDocument();
     expect(screen.queryByText(/\d+ hồ sơ (đã )?qua vòng CV/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Chưa có hồ sơ nào qua vòng CV.')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('region', { name: 'Tổng quan trạng thái lịch' }),
     ).not.toBeInTheDocument();
