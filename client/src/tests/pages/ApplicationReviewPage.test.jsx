@@ -112,6 +112,36 @@ describe('Application Review — CV Screening', () => {
     expect(screen.getByLabelText('Sắp xếp')).toHaveValue('oldest');
   });
 
+  it('opens the CV in a new tab and keeps its blob URL alive while that tab loads it', async () => {
+    const { createObjectURL, revokeObjectURL } = URL;
+    URL.createObjectURL = vi.fn(() => 'blob:cv');
+    URL.revokeObjectURL = vi.fn();
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    try {
+      await openScreening();
+      fireEvent.change(screen.getByLabelText('Sắp xếp'), { target: { value: 'oldest' } });
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Review CF-026 · Nguyễn Minh Anh' }),
+      );
+      const detail = (
+        await screen.findByRole('heading', { level: 2, name: 'CF-026 · Nguyễn Minh Anh' })
+      ).closest('article');
+
+      fireEvent.click(within(detail).getByRole('button', { name: 'Mở CV được bảo vệ (PDF)' }));
+
+      await waitFor(() =>
+        expect(open).toHaveBeenCalledWith('blob:cv', '_blank', 'noopener,noreferrer'),
+      );
+      // The new tab fetches the blob URL after window.open returns; revoking it at once
+      // left the tab on ERR_FILE_NOT_FOUND.
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    } finally {
+      open.mockRestore();
+      Object.assign(URL, { createObjectURL, revokeObjectURL });
+    }
+  });
+
   it('shortlists only the selected application and updates the statistics (BR-07)', async () => {
     await openScreening();
     fireEvent.change(screen.getByLabelText('Trạng thái'), { target: { value: 'pendingReview' } });
