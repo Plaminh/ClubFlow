@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { formatMegabytes } from '../../../utils/validation.js';
 import FormField from '../FormField/index.js';
 
@@ -6,6 +7,14 @@ import FormField from '../FormField/index.js';
  * The demo only reads name/type/size; uploading is a backend concern.
  */
 export default function FileField({ id, label, accept, file, hint, error, disabled, onChange }) {
+  const inputRef = useRef(null);
+
+  // The browser keeps the picked file after the form is reset, and picking the same file again
+  // then fires no change event. Emptying the input keeps it in step with `file`.
+  useEffect(() => {
+    if (!file && inputRef.current) inputRef.current.value = '';
+  }, [file]);
+
   return (
     <FormField
       id={id}
@@ -21,6 +30,7 @@ export default function FileField({ id, label, accept, file, hint, error, disabl
       {(props) => (
         <input
           {...props}
+          ref={inputRef}
           type="file"
           accept={accept}
           disabled={disabled}
