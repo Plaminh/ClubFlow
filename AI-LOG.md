@@ -2448,3 +2448,23 @@ By hand: The owner chose "development build only" among keep, hide and remove.
 Verified: Red commit first (four failing tests: the production sign-in page and layout with `vi.stubEnv('DEV', false)`, and `studentC` in the list), then green: root `npm test` 31 files, 294 tests and 8 files, 17 tests passed; lint and format clean. A `NODE_ENV=production` build contains no `ClubFlowDemo!` string and no DemoBar.
 
 Limitations: The unused card heading text is still in the bundle as dead JSX; it shows nothing.
+
+---
+
+## 2026-12-26 - PA#6 - screens follow the published campaign
+
+Tool: Claude Code (Claude Opus 5.6).
+
+Asked for: A campaign published in the app must be usable up to its results; the screens were tied to the seed campaign `cmp-2026-hk1`.
+
+Kept: `getCurrentCampaignId` in `campaignService.js` reads `GET /api/campaigns/current`. Campaign Management, Application Review, Final Results and Interview Scheduling load that campaign and send every action to the id on screen. The Applicant Portal submits to the campaign it shows and lists the applicant's applications of every campaign; the Interviewer Workspace lets the server choose the campaign. No change to the server, the contract, the seed or an existing test.
+
+Changed: The assistant had first advised recording publish to results in one run; reading the code showed the client could not do it, which led to this fix.
+
+Rejected: Looking the current campaign up again before each action (a campaign published in between could receive a schedule confirmation or a results publication meant for the other one). Loosening `ACTIVE_CAMPAIGN_CONFLICT` so that a second campaign can be active next to the seed's: the contract asks for that rule.
+
+By hand: Not done yet; a team member must read the diff before the pull request is merged.
+
+Verified: Red commit first (six failing tests in `publishedCampaign.test.jsx`), then green. On Node 22: client 32 files, 301 tests, mock 17 tests, lint, format and build pass. A script ran publish, two applications, shortlist, close, a same-applicant conflict, confirm, two assessments, results and notifications against the real API and PostgreSQL (`clubflow_test`) with `APP_TODAY=2026-12-05`.
+
+Limitations: The screens were not clicked through in a real browser. With the example `APP_TODAY=2026-11-18` a new campaign cannot overlap the seed's 2026-11-10 to 2026-12-02 period, so it opens later and cannot take applications that day. Once a newer campaign is published, the Executive screens show only that one; the older one opens only in Campaign Management with `?campaignId=`.
